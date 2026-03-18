@@ -1,0 +1,9 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal.txt
+Query   : Q2
+Mode    : unlabeled
+Engine  : naive
+Compression: false
+Pruning    : false
+MsgOpt     : false
+================================

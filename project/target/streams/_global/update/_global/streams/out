@@ -1,0 +1,7 @@
+[0m[[0m[0mdebug[0m] [0m[0mnot up to date. inChanged = true, force = false[0m
+[0m[[0m[0mdebug[0m] [0m[0mUpdating ProjectRef(uri("file:/Users/liujiaxuan/graph-query-project/project/"), "graph-query-project-build")...[0m
+[0m[[0m[0minfo[0m] [0m[0mUpdating graph-query-project-build[0m
+[0m[[0m[0minfo[0m] [0m[0mResolved graph-query-project-build dependencies[0m
+[0m[[0m[0minfo[0m] [0m[0mFetching artifacts of graph-query-project-build[0m
+[0m[[0m[0minfo[0m] [0m[0mFetched artifacts of graph-query-project-build[0m
+[0m[[0m[0mdebug[0m] [0m[0mDone updating ProjectRef(uri("file:/Users/liujiaxuan/graph-query-project/project/"), "graph-query-project-build")[0m

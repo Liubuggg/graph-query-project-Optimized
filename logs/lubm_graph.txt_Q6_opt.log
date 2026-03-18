@@ -1,0 +1,39 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q6
+Mode    : labeled
+Engine  : optimized
+Compression: true
+Pruning    : true
+MsgOpt     : true
+================================
+RPQ: b+a
+=== AST ===
+Concat
+  Plus
+    Label(b)
+  Label(a)
+=== NFA ===
+Start state: 0
+Final states: 3
+Transitions:
+0 --b--> 1
+1 --ε--> 0
+1 --ε--> 2
+2 --a--> 3
+================
+Running OptimizedEngine...
+Vertices: 207426
+Edges: 586016
+Match vertices: 0
+Active vertices: 207426
+Pregel message updates: 420022
+Execution Time(ms): 11352
+Sample Results:
+(185012,VertexState(BitSet(0, 1, 2)))
+(65722,VertexState(BitSet(0)))
+(186574,VertexState(BitSet(0)))
+(108150,VertexState(BitSet(0)))
+(129434,VertexState(BitSet(0)))
+
+===== Iteration Metrics =====

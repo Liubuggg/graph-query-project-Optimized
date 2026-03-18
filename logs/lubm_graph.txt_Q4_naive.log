@@ -1,0 +1,42 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q4
+Mode    : labeled
+Engine  : naive
+Compression: false
+Pruning    : false
+MsgOpt     : false
+================================
+RPQ: b*b
+=== AST ===
+Concat
+  Star
+    Label(b)
+  Label(b)
+=== NFA ===
+Start state: 0
+Final states: 5
+Transitions:
+0 --ε--> 2
+0 --ε--> 1
+1 --ε--> 4
+2 --b--> 3
+3 --ε--> 2
+3 --ε--> 1
+4 --b--> 5
+================
+Running NaiveStateEngine...
+Vertices: 207426
+Edges: 586016
+Match vertices: 47303
+Active vertices: 207426
+Pregel message updates: 421143
+Execution Time(ms): 12138
+Sample Results:
+(185012,VertexState(BitSet(0, 1, 2, 3, 4, 5)))
+(65722,VertexState(BitSet(0, 1, 2, 4)))
+(186574,VertexState(BitSet(0, 1, 2, 4)))
+(108150,VertexState(BitSet(0, 1, 2, 4)))
+(129434,VertexState(BitSet(0, 1, 2, 4)))
+
+===== Iteration Metrics =====
