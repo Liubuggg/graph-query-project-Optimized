@@ -1,6 +1,5 @@
 package optimization
 
-import org.apache.spark.graphx._
 import automaton.NFA
 import model.VertexState
 import scala.collection.mutable.BitSet
@@ -8,10 +7,9 @@ import scala.collection.mutable.BitSet
 object LazyStart {
 
   def initialize(
-      graph: Graph[Int,String],
-      nfa: NFA,
-      ratio: Double
-  ): Graph[VertexState,String] = {
+      vid: Long,
+      nfa: NFA
+  ): VertexState = {
 
     val startStates =
       BitSet(
@@ -20,14 +18,16 @@ object LazyStart {
         ).toSeq:_*
       )
 
-    graph.mapVertices { (id,_) =>
-
-      if (math.random < ratio)
-        VertexState(startStates.clone())
-      else
-        VertexState(BitSet())
-
-    }
+    if(vid == 0)
+      VertexState(
+        startStates.clone(),
+        startStates.clone()
+      )
+    else
+      VertexState(
+        BitSet(),
+        BitSet()
+      )
 
   }
 

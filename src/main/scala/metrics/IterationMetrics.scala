@@ -11,15 +11,20 @@ object IterationMetrics {
   }
 
   def print(): Unit = {
-
+  
     println("\n===== Iteration Metrics =====")
+    println("iter\tmessages\tactiveVertices")
 
     data.foreach { case (i, m, a) =>
-
-      println(s"iteration=$i messages=$m activeVertices=$a")
-
+      println(s"$i\t$m\t$a")
     }
 
+  }
+
+  def size: Int = data.size
+
+  def reset(): Unit = {
+    data = List()
   }
 
 }

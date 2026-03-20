@@ -1,20 +1,21 @@
 package utils
 
-/**
- * 实验指标统计
- */
+import org.apache.spark.util.LongAccumulator
+import org.apache.spark.SparkContext
+
 object Metrics {
 
-  def printMetrics(
-      start: Long,
-      end: Long,
-      matchCount: Long
-  ): Unit = {
+  var messageCount: LongAccumulator = _
+  var iterationCount: LongAccumulator = _
 
-    val time = end - start
+  def init(sc: SparkContext): Unit = {
 
-    println("Execution Time(ms): " + time)
-    println("Match vertices: " + matchCount)
+    messageCount =
+      sc.longAccumulator("messageCount")
+
+    iterationCount =
+      sc.longAccumulator("iterationCount")
+
   }
 
 }

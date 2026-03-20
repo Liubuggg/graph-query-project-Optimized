@@ -3,10 +3,13 @@ package main
 import org.apache.spark.sql.SparkSession
 import utils.GraphLoader
 import automaton.NFAConstructor
-import engine.NaiveStateEngine
-import engine.OptimizedEngine
 import utils.ExperimentLogger
 import query.QueryMapper
+import config.Config
+import engine.NaiveStateEngine
+import engine.OptimizedEngine
+import engine.FrontierEngine
+import engine.HybridEngine
 
 import query.QueryParser
 import query.ASTPrinter
@@ -16,6 +19,7 @@ import metrics.IterationMetrics
 object Main {
 
   def main(args: Array[String]): Unit = {
+    
 
     if (args.length < 7) {
       println("Usage: dataset mode engine query compression pruning msgopt")
@@ -34,7 +38,7 @@ object Main {
     val spark =
       SparkSession.builder()
         .appName("RPQ Engine")
-        .master("local[2]")
+        .master("local[4]")
         .config("spark.default.parallelism","4")
         .config("spark.sql.shuffle.partitions","4")
         .config("spark.serializer","org.apache.spark.serializer.KryoSerializer")
@@ -50,10 +54,14 @@ object Main {
     println(s"MsgOpt     : $useMsgOpt")
     println("================================")
 
+    metrics.IterationMetrics.reset()
     val start = System.currentTimeMillis()
+    utils.MessageCounter.reset()
 
     /** 加载图 */
     val graph = GraphLoader.loadGraph(spark, dataset, mode)
+    /** 触发Spark计算 */
+    graph.cache()
 
     /** 查询 → NFA */
     val rpq = QueryMapper.map(query)
@@ -70,24 +78,48 @@ object Main {
     /** 执行 RPQ */
     val result = engine match {
 
-      case "naive" =>
-        println("Running NaiveStateEngine...")
-        NaiveStateEngine.run(graph, nfa)
+  case "naive" =>
 
-      case "optimized" =>
-        println("Running OptimizedEngine...")
-        OptimizedEngine.run(
-          graph,
-          nfa,
-          useCompression,
-          usePruning,
-          useMsgOpt
-        )
+    NaiveStateEngine.run(
+      graph,
+      nfa,
+      20
+    )
 
-      case _ =>
-        println(s"Unknown engine: $engine, fallback to naive")
-        NaiveStateEngine.run(graph, nfa)
-    }
+  case "optimized" =>
+
+    OptimizedEngine.run(
+      graph,
+      nfa,
+      useCompression,
+      usePruning,
+      useMsgOpt
+    )
+
+  case "frontier" =>
+
+    FrontierEngine.run(
+      graph,
+      nfa,
+      20
+    )
+
+  case "hybrid" =>
+
+    HybridEngine.run(
+      graph,
+      nfa
+    )
+
+  case _ =>
+
+    NaiveStateEngine.run(
+      graph,
+      nfa,
+      20
+    )
+
+}
 
     /** 实验日志 */
     ExperimentLogger.log(
@@ -100,10 +132,12 @@ object Main {
       start
     )
 
-    spark.stop()
 
-    /** 必须在 main 内 */
+    /** 实验统计 */
     IterationMetrics.print()
+    println("Messages: " + utils.MessageCounter.get())
+    println("Total Iterations: " + metrics.IterationMetrics.size)  
+    spark.stop()
   }
 
 }

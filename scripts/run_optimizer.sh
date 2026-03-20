@@ -51,6 +51,28 @@ do
       $dataset $mode optimized $query true true true \
       > logs/${name}_${query}_opt.log
 
+    # 3️⃣ frontier engine
+    $SPARK --class main.Main \
+      --master local[4] \
+      --driver-memory 4G \
+      --executor-memory 4G \
+      --conf spark.executor.memoryOverhead=1G \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode frontier $query true true true \
+      > logs/${name}_${query}_frontier.log
+
+    # hybrid engine
+    $SPARK --class main.Main \
+      --master local[4] \
+      --driver-memory 4G \
+      --executor-memory 4G \
+      --conf spark.executor.memoryOverhead=1G \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode hybrid $query true true true \
+      > logs/${name}_${query}_hybrid.log
+
   done
 done
 

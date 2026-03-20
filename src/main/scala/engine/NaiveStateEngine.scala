@@ -3,88 +3,93 @@ package engine
 import automaton.NFA
 import model._
 import org.apache.spark.graphx._
-import config.Config
-import utils.MessageCounter
-
 import scala.collection.mutable.BitSet
+import utils.Metrics
 
 object NaiveStateEngine {
 
   def run(
-      graph: Graph[Int, String],
-      nfa: NFA
-  ): Graph[VertexState, String] = {
+      graph: Graph[Int,String],
+      nfa: NFA,
+      maxIter:Int
+  ): Graph[VertexState,String] = {
 
-    MessageCounter.reset()
+    Metrics.init(graph.vertices.sparkContext)
 
-    /** 初始化 */
-    val initState =
-      BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq: _*)
+    val startStates =
+         BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq:_*)
 
     val g =
-      graph.mapVertices {
-        (id, _) =>
-          VertexState(initState.clone())
+      graph.mapVertices{ (_,_) =>
+        VertexState(startStates.clone(), startStates.clone())
       }
 
-    val result =
-      Pregel(
-        g,
-       Message(BitSet()),
-        Config.maxIterations
-      )(
+    val initialMessage =
+      Message(BitSet())
 
-        /** Vertex Program */
-        (id, attr, msg) => {
+    Pregel(g, initialMessage, maxIter)(
 
-          val merged =
-            attr.states.clone()
+      (id, attr, msg) => {
 
-          merged ++= msg.states
+        val merged = attr.states.clone()
+        merged ++= msg.states
 
-          VertexState(merged)
-        },
+        val delta = msg.states
 
-        /** Send Message */
-        triplet => {
+        VertexState(merged, delta)
+
+      },
+
+      triplet => {
+
+        val frontier =
+          if(triplet.srcAttr.frontier.nonEmpty)
+              triplet.srcAttr.frontier
+          else
+              triplet.srcAttr.states
+
+        if(frontier.isEmpty)
+          Iterator.empty
+        else {
 
           val nextStates =
-            triplet.srcAttr.states.flatMap { s =>
+            frontier.flatMap{ s =>
+
               nfa.transitions
-                .getOrElse(s, Set())
+                .getOrElse(s,Set())
                 .filter(_.label == triplet.attr)
-                .flatMap { t =>
+                .flatMap{ t =>
                   nfa.epsilonClosure(Set(t.next))
                 }
-            }.toSet
 
-          /** ✅ 核心：只传播新增状态 */
-          val dstStates = triplet.dstAttr.states
+            }
 
           val newStates =
-            nextStates.filterNot(dstStates.contains)
-
-          if (newStates.nonEmpty) {
-
-            MessageCounter.add(1)
-
-            Iterator(
-              (
-                triplet.dstId,
-                Message(BitSet(newStates.toSeq:_*))
-              )
+            nextStates.filterNot(
+              triplet.dstAttr.states.contains
             )
 
-          } else {
-            Iterator.empty
-          }
-        },
+          if(newStates.nonEmpty){
 
-        /** Merge */
-        (a, b) =>
-          Message(a.states ++ b.states)
-      )
+            Metrics.messageCount.add(1)
 
-    result
+            Iterator(
+              triplet.dstId ->
+              Message(BitSet(newStates.toSeq:_*))
+            )
+
+          } else Iterator.empty
+
+        }
+
+      },
+
+      (a,b) => {
+        Message(a.states | b.states)
+      }
+
+    )
+
   }
+
 }

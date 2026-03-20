@@ -36,13 +36,21 @@ object ExperimentLogger {
     println(s"Match vertices: $matchVertices")
     println(s"Active vertices: $activeVertices")
 
-    println(s"Pregel message updates: ${MessageCounter.get()}")
+    /** 兼容 Pregel 和 Frontier */
+    val msgCount =
+      if (Metrics.messageCount != null)
+        Metrics.messageCount.value
+      else
+        MessageCounter.get()
+
+    println(s"Pregel message updates: $msgCount")
 
     println(s"Execution Time(ms): ${end - startTime}")
 
     println("Sample Results:")
 
     result.vertices.take(5).foreach(println)
+
   }
 
 }

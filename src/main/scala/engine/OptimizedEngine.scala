@@ -3,11 +3,11 @@ package engine
 import automaton.NFA
 import model._
 import org.apache.spark.graphx._
-import config.Config
-import utils.MessageCounter
-import optimization._
-
 import scala.collection.mutable.BitSet
+import optimization._
+import config.Config
+import utils.Metrics
+import metrics.IterationMetrics
 
 object OptimizedEngine {
 
@@ -19,152 +19,98 @@ object OptimizedEngine {
       useMsgOpt:Boolean
   ): Graph[VertexState,String] = {
 
-    MessageCounter.reset()
+    Metrics.init(graph.vertices.sparkContext)
 
-    /** build transition matrix (major optimization) */
-    val transitionMatrix =
-      TransitionMatrix.build(nfa)
-
-    /** start states */
     val startStates =
-      BitSet(
-        nfa.epsilonClosure(
-          Set(nfa.startState)
-        ).toSeq:_*
-      )
+         BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq:_*)
 
-    /** initialize vertices */
     val g =
-      graph.mapVertices { (id,_) =>
-        VertexState(startStates.clone())
+      graph.mapVertices{ (_,_) =>
+        VertexState(startStates.clone(), startStates.clone())
       }
-
-    /** graph partition optimization */
-    val optimizedGraph =
-      g.partitionBy(
-        PartitionStrategy.EdgePartition2D
-      ).cache()
+      .partitionBy(PartitionStrategy.EdgePartition2D)
+      .cache()
 
     val initialMessage =
       Message(BitSet())
 
-    val result =
-      Pregel(
-        optimizedGraph,
-        initialMessage,
-        Config.maxIterations
-      )(
+    var iter = 0
 
-        /** vertex program */
-        (id,attr,msg) => {
+    Pregel(g, initialMessage, Config.maxIterations)(
 
-          val merged =
-            if(useCompression)
-              StateCompression.merge(attr.states,msg.states)
-            else {
-              val m = attr.states.clone()
-              m ++= msg.states
-              m
+      (id,attr,msg) => {
+
+        val oldStates = attr.states
+
+        val merged =
+          StateCompression.merge(attr.states,msg.states)
+
+        val delta =
+          msg.states
+
+        VertexState(merged,delta)
+
+      },
+
+      triplet => {
+
+        val frontier =
+          if(triplet.srcAttr.frontier.nonEmpty)
+              triplet.srcAttr.frontier
+          else
+              triplet.srcAttr.states
+
+        if(frontier.isEmpty)
+          Iterator.empty
+        else {
+
+          val nextStates =
+            frontier.flatMap{ s =>
+
+              nfa.transitions
+                .getOrElse(s,Set())
+                .filter(_.label==triplet.attr)
+                .flatMap{ t =>
+                  nfa.epsilonClosure(Set(t.next))
+                }
+
             }
 
-          VertexState(merged)
-
-        },
-
-        /** send message */
-        triplet => {
-
-          val srcState =
-            triplet.srcAttr
-
-          /** frontier filtering */
-          if(!FrontierManager.isActive(srcState))
+          if(nextStates.isEmpty)
             Iterator.empty
           else {
 
-            val srcStates =
-              srcState.states
+            val nextBS =
+              BitSet(nextStates.toSeq:_*)
 
-            val label =
-              triplet.attr
+            val pruned =
+              if(usePruning)
+                Pruning.prune(nextBS,triplet.dstAttr.states)
+              else nextBS
 
-            /** transition lookup (O(1) instead of scan) */
-            val nextStates =
-              srcStates.flatMap{ s =>
+            if(pruned.nonEmpty){
 
-                transitionMatrix
-                  .getOrElse((s,label),Set())
-                  .flatMap{ next =>
-                    nfa.epsilonClosure(Set(next))
-                  }
+              Metrics.messageCount.add(1)
 
-              }
+              Iterator(
+                triplet.dstId ->
+                Message(pruned)
+              )
 
-            if(nextStates.isEmpty)
-              Iterator.empty
-            else {
-
-              val nextBS =
-                BitSet(nextStates.toSeq:_*)
-
-              /** delta propagation */
-              val newStates =
-                if(usePruning)
-                  Pruning.prune(
-                    nextBS,
-                    triplet.dstAttr.states
-                  )
-                else
-                  nextBS
-
-              if(newStates.isEmpty)
-                Iterator.empty
-              else {
-
-                /** message optimization */
-                if(useMsgOpt &&
-                   !MessageOptimizer.shouldSend(newStates))
-                  Iterator.empty
-                else {
-
-                  MessageCounter.add(1)
-
-                  Iterator(
-                    (
-                      triplet.dstId,
-                      Message(newStates)
-                    )
-                  )
-
-                }
-
-              }
-
-            }
+            } else Iterator.empty
 
           }
 
-        },
-
-        /** merge message */
-        (a,b) => {
-
-          val merged =
-            if(useCompression)
-              StateCompression.merge(a.states,b.states)
-            else {
-              val m = a.states.clone()
-              m ++= b.states
-              m
-            }
-
-          Message(merged)
-
         }
 
-      )
+      },
 
-    result
+      (a,b) => {
+        Message(a.states | b.states)
+      }
+
+
+    )
 
   }
 
