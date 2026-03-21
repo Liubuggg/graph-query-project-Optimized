@@ -7,7 +7,6 @@ import org.apache.spark.rdd.RDD
 import scala.collection.mutable.BitSet
 import metrics.IterationMetrics
 import utils.MessageCounter
-import org.apache.spark.HashPartitioner
 
 object FrontierEngine {
 
@@ -17,77 +16,95 @@ object FrontierEngine {
       maxIter: Int
   ): Graph[VertexState,String] = {
 
-    val sc = graph.vertices.sparkContext
-
+    /** start state + ε closure */
     val startStates =
       BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq:_*)
 
+    /** initialize vertex state */
     var g =
       graph.mapVertices{ (_,_) =>
         VertexState(startStates.clone(), startStates.clone())
       }.cache()
 
-    /** adjacency index (避免 groupByKey) */
+    /** adjacency list */
     val edges =
       g.edges
         .map(e => (e.srcId,(e.dstId,e.attr)))
-        .partitionBy(new HashPartitioner(64))
+        .groupByKey()
         .persist()
 
     for(iter <- 1 to maxIter){
 
       val beforeMsg = MessageCounter.get()
 
+      /** frontier vertices */
       val frontier =
-        g.vertices
-          .filter{ case (_,v) => v.frontier.nonEmpty }
+        g.vertices.filter{ case (_,v) => v.frontier.nonEmpty }
 
       val frontierCount = frontier.count()
 
-      if(frontierCount == 0)
+      if(frontierCount == 0){
+        println(s"Converged at iteration $iter")
         return g
+      }
 
+      /** message generation */
       val messages: RDD[(VertexId,BitSet)] =
         frontier
           .join(edges)
-          .flatMap{
+          .flatMap {
 
-            case (_, (state,(dst,label))) =>
+            case (_, (state, adj)) =>
 
-              state.frontier.flatMap{ s =>
+              adj.flatMap { case (dst,label) =>
 
-                nfa.transitions
-                  .getOrElse(s,Set())
-                  .filter(_.label == label)
-                  .map{ t =>
+                /** compute next states */
+                val nextStates =
+                  state.frontier.flatMap { s =>
 
-                    MessageCounter.add(1)
-
-                    (dst, BitSet(t.next))
+                    nfa.transitions
+                      .getOrElse(s,Set())
+                      .filter(_.label == label)
+                      .flatMap { t =>
+                        nfa.epsilonClosure(Set(t.next))
+                      }
 
                   }
+
+                if(nextStates.nonEmpty){
+
+                  MessageCounter.add(1)
+
+                  Iterator(
+                    dst -> BitSet(nextStates.toSeq:_*)
+                  )
+
+                } else Iterator.empty
 
               }
 
           }
 
+      /** merge messages */
       val merged =
         messages.reduceByKey(_ | _)
 
+      /** update vertex state */
       val newVerts =
         g.vertices.leftJoin(merged){
 
           case (_,oldState,Some(msg)) =>
 
+            /** new states discovered */
             val delta =
               msg.diff(oldState.states)
 
             if(delta.nonEmpty){
 
-              val ns =
+              val newStates =
                 oldState.states | delta
 
-              VertexState(ns,delta)
+              VertexState(newStates,delta)
 
             } else {
 
@@ -116,6 +133,10 @@ object FrontierEngine {
         iter,
         afterMsg-beforeMsg,
         active
+      )
+
+      println(
+        s"Iteration $iter | messages=${afterMsg-beforeMsg} | active=$active"
       )
 
     }
