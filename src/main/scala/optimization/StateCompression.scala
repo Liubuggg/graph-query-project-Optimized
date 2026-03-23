@@ -1,23 +1,29 @@
 package optimization
 
-import scala.collection.mutable.BitSet
+import scala.collection.mutable
 
 object StateCompression {
 
-  def compress(states: Set[Int]): BitSet = {
-    val bs = BitSet()
-    states.foreach(bs.add)
-    bs
-  }
+  /**
+   * Merge two state maps
+   * Keep minimal depth
+   */
+  def mergeDepth(
+      a: mutable.Map[Int,Int],
+      b: mutable.Map[Int,Int]
+  ): mutable.Map[Int,Int] = {
 
-  def merge(a: BitSet, b: BitSet): BitSet = {
-    val r = a.clone()
-    r ++= b
-    r
-  }
+    val result = a.clone()
 
-  def contains(a: BitSet, state: Int): Boolean = {
-    a.contains(state)
+    b.foreach{ case (state,depth) =>
+
+      if(!result.contains(state) || result(state) > depth){
+        result(state) = depth
+      }
+
+    }
+
+    result
   }
 
 }

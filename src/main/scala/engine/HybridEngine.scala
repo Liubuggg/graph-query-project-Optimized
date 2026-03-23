@@ -3,10 +3,11 @@ package engine
 import automaton.NFA
 import model._
 import org.apache.spark.graphx._
-import scala.collection.mutable.BitSet
+import scala.collection.mutable
 import optimization._
 import config.Config
-import utils.Metrics
+import utils.MessageCounter
+import metrics.IterationMetrics
 
 object HybridEngine {
 
@@ -15,30 +16,41 @@ object HybridEngine {
       nfa: NFA
   ): Graph[VertexState,String] = {
 
-    Metrics.init(graph.vertices.sparkContext)
+    MessageCounter.reset()
 
     val startStates =
-         BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq:_*)
+      nfa.epsilonClosure(Set(nfa.startState))
+        .map(s => (s,0))
+        .toMap
 
     val g =
       graph.mapVertices{ (_,_) =>
-        VertexState(startStates.clone(), startStates.clone())
+        VertexState(
+          mutable.Map(startStates.toSeq:_*),
+          mutable.Map(startStates.toSeq:_*)
+        )
       }
       .partitionBy(PartitionStrategy.EdgePartition2D)
       .cache()
 
     val initialMessage =
-      Message(BitSet())
+      Message(mutable.Map())
 
     Pregel(g, initialMessage, Config.maxIterations)(
 
       (id,attr,msg) => {
 
         val merged =
-          StateCompression.merge(attr.states,msg.states)
+          StateCompression.mergeDepth(
+            attr.states,
+            msg.states
+          )
 
         val delta =
-          msg.states
+          DeltaPropagation.deltaDepth(
+            merged,
+            attr.states
+          )
 
         VertexState(merged,delta)
 
@@ -46,57 +58,64 @@ object HybridEngine {
 
       triplet => {
 
-        val frontier =
-          if(triplet.srcAttr.frontier.nonEmpty)
-              triplet.srcAttr.frontier
-          else
-              triplet.srcAttr.states
-
-        if(frontier.isEmpty)
+        if(triplet.srcAttr.frontier.isEmpty)
           Iterator.empty
         else {
 
           val nextStates =
-            frontier.flatMap{ s =>
+            triplet.srcAttr.frontier.flatMap{
 
-              nfa.transitions
-                .getOrElse(s,Set())
-                .filter(_.label==triplet.attr)
-                .flatMap{ t =>
-                  nfa.epsilonClosure(Set(t.next))
-                }
+              case (s,d) =>
+
+                nfa.transitions
+                  .getOrElse(s,Set())
+                  .filter(_.label==triplet.attr)
+                  .flatMap{ t =>
+
+                    nfa.epsilonClosure(Set(t.next))
+                      .map(ns => (ns,d+1))
+
+                  }
 
             }
 
-          if(nextStates.isEmpty)
-            Iterator.empty
-          else {
+          val nextMap =
+            mutable.Map(nextStates.toSeq:_*)
 
-            val nextBS =
-              BitSet(nextStates.toSeq:_*)
+          val pruned =
+            Pruning.pruneDepth(
+              nextMap,
+              triplet.dstAttr.states
+            )
 
-            val pruned =
-              Pruning.prune(nextBS,triplet.dstAttr.states)
+          if(pruned.nonEmpty){
 
-            if(pruned.nonEmpty){
+            MessageCounter.increment()
 
-              Metrics.messageCount.add(1)
+            Iterator(
+              triplet.dstId ->
+              Message(pruned)
+            )
 
-              Iterator(
-                triplet.dstId ->
-                Message(pruned)
-              )
-
-            } else Iterator.empty
-
-          }
+          } else Iterator.empty
 
         }
 
       },
 
       (a,b) => {
-        Message(a.states | b.states)
+
+        b.states.foreach{
+
+          case (k,v) =>
+
+            if(!a.states.contains(k) || a.states(k)>v)
+              a.states(k)=v
+
+        }
+
+        a
+
       }
 
     )

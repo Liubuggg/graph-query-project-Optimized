@@ -1,21 +1,31 @@
 package optimization
 
-import scala.collection.mutable.BitSet
-
 object DeltaPropagation {
 
-  /**
-   * Only propagate new states
-   */
-  def delta(
-      newStates: BitSet,
-      oldStates: BitSet
-  ): BitSet = {
+  def deltaDepth(
+      oldMap: scala.collection.mutable.Map[Int,Int],
+      newMap: scala.collection.mutable.Map[Int,Int]
+  ): scala.collection.mutable.Map[Int,Int] = {
 
-    val diff = newStates.clone()
-    diff --= oldStates
-    diff
+    val result =
+      scala.collection.mutable.Map[Int,Int]()
 
+    oldMap.foreach { case (k,v) =>
+      result(k) = v
+    }
+
+    newMap.foreach { case (k,v) =>
+
+      val prev =
+        result.getOrElse(k, Int.MaxValue)
+
+      if (v < prev) {
+        result(k) = v
+      }
+
+    }
+
+    result
   }
 
 }

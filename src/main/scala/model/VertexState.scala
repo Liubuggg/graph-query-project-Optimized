@@ -1,13 +1,13 @@
 package model
 
-import scala.collection.mutable.BitSet
+import scala.collection.mutable
 
 case class VertexState(
 
-  /** all states reached so far */
-  states: BitSet,
+  /** state -> minDepth */
+  states: mutable.Map[Int, Int],
 
-  /** states discovered in last iteration */
-  frontier: BitSet
+  /** frontier states (delta of this round) */
+  frontier: mutable.Map[Int, Int]
 
 )

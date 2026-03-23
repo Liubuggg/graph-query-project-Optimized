@@ -3,140 +3,137 @@ package engine
 import automaton.NFA
 import model._
 import org.apache.spark.graphx._
-import org.apache.spark.rdd.RDD
-import scala.collection.mutable.BitSet
-import metrics.IterationMetrics
+import scala.collection.mutable
+import optimization._
 import utils.MessageCounter
+import metrics.IterationMetrics
 
 object FrontierEngine {
 
   def run(
       graph: Graph[Int,String],
       nfa: NFA,
-      maxIter: Int
+      maxIter:Int
   ): Graph[VertexState,String] = {
 
-    /** start state + ε closure */
-    val startStates =
-      BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq:_*)
+    MessageCounter.reset()
 
-    /** initialize vertex state */
+    val startStates =
+      nfa.epsilonClosure(Set(nfa.startState))
+        .map(s => (s,0))
+        .toMap
+
     var g =
       graph.mapVertices{ (_,_) =>
-        VertexState(startStates.clone(), startStates.clone())
+        VertexState(
+          mutable.Map(startStates.toSeq:_*),
+          mutable.Map(startStates.toSeq:_*)
+        )
       }.cache()
 
-    /** adjacency list */
     val edges =
       g.edges
         .map(e => (e.srcId,(e.dstId,e.attr)))
         .groupByKey()
-        .persist()
 
     for(iter <- 1 to maxIter){
 
-      val beforeMsg = MessageCounter.get()
-
-      /** frontier vertices */
       val frontier =
-        g.vertices.filter{ case (_,v) => v.frontier.nonEmpty }
+        FrontierRDD.extract(g).cache()
 
-      val frontierCount = frontier.count()
+      val activeVertices =
+        frontier.count()
 
-      if(frontierCount == 0){
-        println(s"Converged at iteration $iter")
+      if(activeVertices == 0){
+
+        IterationMetrics.record(
+          iter,
+          MessageCounter.get(),
+          0
+        )
+
+        frontier.unpersist()
+
         return g
       }
 
-      /** message generation */
-      val messages: RDD[(VertexId,BitSet)] =
+      val messages =
         frontier
           .join(edges)
-          .flatMap {
+          .flatMap{
 
-            case (_, (state, adj)) =>
+            case (_, (state,adj)) =>
 
-              adj.flatMap { case (dst,label) =>
+              adj.flatMap{
 
-                /** compute next states */
-                val nextStates =
-                  state.frontier.flatMap { s =>
+                case (dst,label) =>
 
-                    nfa.transitions
-                      .getOrElse(s,Set())
-                      .filter(_.label == label)
-                      .flatMap { t =>
-                        nfa.epsilonClosure(Set(t.next))
-                      }
+                  state.frontier.flatMap{
+
+                    case (s,d) =>
+
+                      nfa.transitions
+                        .getOrElse(s,Set())
+                        .filter(_.label==label)
+                        .flatMap{ t =>
+
+                          nfa.epsilonClosure(Set(t.next))
+                            .map{ ns =>
+
+                              MessageCounter.increment()
+
+                              (dst,(ns,d+1))
+
+                            }
+
+                        }
 
                   }
-
-                if(nextStates.nonEmpty){
-
-                  MessageCounter.add(1)
-
-                  Iterator(
-                    dst -> BitSet(nextStates.toSeq:_*)
-                  )
-
-                } else Iterator.empty
 
               }
 
           }
 
-      /** merge messages */
-      val merged =
-        messages.reduceByKey(_ | _)
+      frontier.unpersist()
 
-      /** update vertex state */
+      val merged =
+        messages
+          .groupByKey()
+          .mapValues(v =>
+            mutable.Map(v.toSeq:_*)
+          )
+
       val newVerts =
         g.vertices.leftJoin(merged){
 
           case (_,oldState,Some(msg)) =>
 
-            /** new states discovered */
             val delta =
-              msg.diff(oldState.states)
+              DeltaPropagation.deltaDepth(
+                msg,
+                oldState.states
+              )
 
-            if(delta.nonEmpty){
+            val ns =
+              StateCompression.mergeDepth(
+                oldState.states,
+                delta
+              )
 
-              val newStates =
-                oldState.states | delta
-
-              VertexState(newStates,delta)
-
-            } else {
-
-              VertexState(oldState.states,BitSet())
-
-            }
+            VertexState(ns,delta)
 
           case (_,oldState,None) =>
 
-            VertexState(oldState.states,BitSet())
+            VertexState(oldState.states,mutable.Map())
 
         }
 
-      g =
-        Graph(newVerts,g.edges).cache()
-
-      val active =
-        g.vertices
-          .filter{case (_,v)=>v.frontier.nonEmpty}
-          .count()
-
-      val afterMsg =
-        MessageCounter.get()
+      g = Graph(newVerts,g.edges).cache()
 
       IterationMetrics.record(
         iter,
-        afterMsg-beforeMsg,
-        active
-      )
-
-      println(
-        s"Iteration $iter | messages=${afterMsg-beforeMsg} | active=$active"
+        MessageCounter.get(),
+        activeVertices
       )
 
     }

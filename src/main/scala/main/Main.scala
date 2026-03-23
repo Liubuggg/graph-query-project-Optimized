@@ -82,8 +82,7 @@ object Main {
 
     NaiveStateEngine.run(
       graph,
-      nfa,
-      20
+      nfa
     )
 
   case "optimized" =>
@@ -91,9 +90,7 @@ object Main {
     OptimizedEngine.run(
       graph,
       nfa,
-      useCompression,
-      usePruning,
-      useMsgOpt
+      20
     )
 
   case "frontier" =>
@@ -115,8 +112,7 @@ object Main {
 
     NaiveStateEngine.run(
       graph,
-      nfa,
-      20
+      nfa
     )
 
 }

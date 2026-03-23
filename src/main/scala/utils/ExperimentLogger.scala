@@ -3,6 +3,7 @@ package utils
 import org.apache.spark.graphx._
 import model._
 import automaton.NFA
+import metrics.IterationMetrics
 
 object ExperimentLogger {
 
@@ -22,34 +23,39 @@ object ExperimentLogger {
     val matchVertices =
       result.vertices
         .filter { case (_, v) =>
-          v.states.exists(nfa.finalStates.contains)
+          v.states.keys.exists(s => nfa.finalStates.contains(s))
         }
         .count()
 
-    val activeVertices =
-      result.vertices.count()
+    val depths =
+      result.vertices
+        .flatMap(_._2.states.values)
+
+    val maxDepth =
+      if(depths.isEmpty()) 0 else depths.max()
+
+    val avgDepth =
+      if(depths.isEmpty()) 0
+      else depths.sum().toDouble / depths.count()
 
     val end = System.currentTimeMillis()
 
-    println(s"Vertices: $vertices")
-    println(s"Edges: $edges")
-    println(s"Match vertices: $matchVertices")
-    println(s"Active vertices: $activeVertices")
-
-    /** 兼容 Pregel 和 Frontier */
     val msgCount =
       if (Metrics.messageCount != null)
         Metrics.messageCount.value
       else
         MessageCounter.get()
 
-    println(s"Pregel message updates: $msgCount")
-
+    println(s"Vertices: $vertices")
+    println(s"Edges: $edges")
+    println(s"Match vertices: $matchVertices")
+    println(s"Iterations: ${IterationMetrics.size}")
+    println(s"Messages: $msgCount")
     println(s"Execution Time(ms): ${end - startTime}")
+    println(s"Max depth: $maxDepth")
+    println(s"Avg depth: $avgDepth")
 
-    println("Sample Results:")
-
-    result.vertices.take(5).foreach(println)
+    IterationMetrics.print()
 
   }
 

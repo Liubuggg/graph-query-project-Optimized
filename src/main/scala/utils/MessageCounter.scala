@@ -1,33 +1,25 @@
 package utils
 
-/**
- * 消息计数器
- * 用于统计分布式执行过程中发送的消息数量
- */
+import java.util.concurrent.atomic.AtomicLong
+
 object MessageCounter {
 
-  // 当前消息数量
-  private var count: Long = 0
+  private val counter = new AtomicLong(0)
 
-  /**
-   * 重置计数
-   */
-  def reset(): Unit = {
-    count = 0
+  def increment(): Unit = {
+    counter.incrementAndGet()
   }
 
-  /**
-   * 增加消息数量
-   */
   def add(n: Long): Unit = {
-    count += n
+    counter.addAndGet(n)
   }
 
-  /**
-   * 获取当前消息数量
-   */
   def get(): Long = {
-    count
+    counter.get()
+  }
+
+  def reset(): Unit = {
+    counter.set(0)
   }
 
 }

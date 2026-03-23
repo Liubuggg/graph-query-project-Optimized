@@ -1,116 +1,215 @@
 package engine
 
 import automaton.NFA
-import model._
-import org.apache.spark.graphx._
-import scala.collection.mutable.BitSet
+import model.VertexState
 import optimization._
-import config.Config
-import utils.Metrics
-import metrics.IterationMetrics
+import org.apache.spark.graphx._
+import scala.collection.mutable
 
 object OptimizedEngine {
 
   def run(
-      graph: Graph[Int,String],
+      graph: Graph[Int, String],
       nfa: NFA,
-      useCompression:Boolean,
-      usePruning:Boolean,
-      useMsgOpt:Boolean
-  ): Graph[VertexState,String] = {
+      maxIter: Int
+  ): Graph[VertexState, String] = {
 
-    Metrics.init(graph.vertices.sparkContext)
+    val sc = graph.vertices.sparkContext
 
-    val startStates =
-         BitSet(nfa.epsilonClosure(Set(nfa.startState)).toSeq:_*)
+    /*
+     -----------------------------------------
+     Build Transition Matrix
+     -----------------------------------------
+     */
 
-    val g =
-      graph.mapVertices{ (_,_) =>
-        VertexState(startStates.clone(), startStates.clone())
+    val transitionMatrix =
+      TransitionMatrix.build(nfa)
+
+    val bcMatrix =
+      sc.broadcast(transitionMatrix)
+
+    /*
+     -----------------------------------------
+     Build Edge Label Index
+     -----------------------------------------
+     */
+
+    val labelIndex =
+      EdgeLabelIndex.build(graph)
+
+    /*
+     -----------------------------------------
+     Initialize Vertex States
+     -----------------------------------------
+     */
+
+    val startState =
+      nfa.startState
+
+    val initialGraph =
+      graph.mapVertices { case (_, _) =>
+
+        val states =
+          mutable.Map[Int, Int](startState -> 0)
+
+        VertexState(
+          states = states.clone(),
+          frontier = states.clone()
+        )
+
       }
-      .partitionBy(PartitionStrategy.EdgePartition2D)
-      .cache()
 
-    val initialMessage =
-      Message(BitSet())
+    /*
+     -----------------------------------------
+     Initial Message
+     -----------------------------------------
+     */
 
-    var iter = 0
+    val initialMsg =
+      mutable.Map[Int, Int]()
 
-    Pregel(g, initialMessage, Config.maxIterations)(
+    /*
+     -----------------------------------------
+     Pregel Iteration
+     -----------------------------------------
+     */
 
-      (id,attr,msg) => {
+    val result =
+      Pregel(
+        initialGraph,
+        initialMsg,
+        maxIter
+      )(
 
-        val oldStates = attr.states
+        /*
+         Vertex Program
+         */
 
-        val merged =
-          StateCompression.merge(attr.states,msg.states)
+        (vid, state, msg) => {
 
-        val delta =
-          msg.states
+          if (msg.isEmpty) {
 
-        VertexState(merged,delta)
+            state
 
-      },
+          } else {
 
-      triplet => {
-
-        val frontier =
-          if(triplet.srcAttr.frontier.nonEmpty)
-              triplet.srcAttr.frontier
-          else
-              triplet.srcAttr.states
-
-        if(frontier.isEmpty)
-          Iterator.empty
-        else {
-
-          val nextStates =
-            frontier.flatMap{ s =>
-
-              nfa.transitions
-                .getOrElse(s,Set())
-                .filter(_.label==triplet.attr)
-                .flatMap{ t =>
-                  nfa.epsilonClosure(Set(t.next))
-                }
-
-            }
-
-          if(nextStates.isEmpty)
-            Iterator.empty
-          else {
-
-            val nextBS =
-              BitSet(nextStates.toSeq:_*)
-
-            val pruned =
-              if(usePruning)
-                Pruning.prune(nextBS,triplet.dstAttr.states)
-              else nextBS
-
-            if(pruned.nonEmpty){
-
-              Metrics.messageCount.add(1)
-
-              Iterator(
-                triplet.dstId ->
-                Message(pruned)
+            val newStates =
+              StateCompression.mergeDepth(
+                state.states,
+                msg
               )
 
-            } else Iterator.empty
+            val newFrontier =
+              DeltaPropagation.deltaDepth(
+                newStates,
+                state.states
+              )
+
+            VertexState(
+              states = newStates,
+              frontier = newFrontier
+            )
 
           }
 
+        },
+
+        /*
+         Send Message
+         */
+
+        triplet => {
+
+          val matrix =
+            bcMatrix.value
+
+          val srcStates =
+            triplet.srcAttr.frontier
+
+          if (srcStates.isEmpty) {
+
+            Iterator.empty
+
+          } else {
+
+            val messages =
+              mutable.Map[Int, Int]()
+
+            srcStates.foreach { case (state, depth) =>
+
+              val key =
+                (state, triplet.attr)
+
+              matrix.get(key).foreach { nextStates =>
+
+                nextStates.foreach { next =>
+
+                  val newDepth =
+                    depth + 1
+
+                  val prev =
+                    messages.getOrElse(next, Int.MaxValue)
+
+                  if (newDepth < prev) {
+                    messages(next) = newDepth
+                  }
+
+                }
+
+              }
+
+            }
+
+            if (messages.nonEmpty) {
+
+              Iterator(
+                (
+                  triplet.dstId,
+                  messages
+                )
+              )
+
+            } else {
+
+              Iterator.empty
+
+            }
+
+          }
+
+        },
+
+        /*
+         Merge Message
+         */
+
+        (a, b) => {
+
+          val result =
+            mutable.Map[Int, Int]()
+
+          a.foreach { case (k, v) =>
+            result(k) = v
+          }
+
+          b.foreach { case (k, v) =>
+
+            val prev =
+              result.getOrElse(k, Int.MaxValue)
+
+            if (v < prev) {
+              result(k) = v
+            }
+
+          }
+
+          result
+
         }
 
-      },
+      )
 
-      (a,b) => {
-        Message(a.states | b.states)
-      }
-
-
-    )
+    result
 
   }
 

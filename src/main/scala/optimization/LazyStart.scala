@@ -2,7 +2,7 @@ package optimization
 
 import automaton.NFA
 import model.VertexState
-import scala.collection.mutable.BitSet
+import scala.collection.mutable
 
 object LazyStart {
 
@@ -12,21 +12,19 @@ object LazyStart {
   ): VertexState = {
 
     val startStates =
-      BitSet(
-        nfa.epsilonClosure(
-          Set(nfa.startState)
-        ).toSeq:_*
-      )
+      nfa.epsilonClosure(Set(nfa.startState))
+        .map(s => (s,0))
+        .toMap
 
     if(vid == 0)
       VertexState(
-        startStates.clone(),
-        startStates.clone()
+        mutable.Map(startStates.toSeq:_*),
+        mutable.Map(startStates.toSeq:_*)
       )
     else
       VertexState(
-        BitSet(),
-        BitSet()
+        mutable.Map(),
+        mutable.Map()
       )
 
   }

@@ -1,35 +1,28 @@
 package optimization
 
-import scala.collection.mutable.BitSet
+import scala.collection.mutable
 
 object Pruning {
 
   /**
-   * Remove states that already exist.
-   * Only propagate new states.
+   * Remove states that are not better than existing
    */
-  def prune(
-      newStates: BitSet,
-      existing: BitSet
-  ): BitSet = {
+  def pruneDepth(
+      newStates: mutable.Map[Int,Int],
+      existing: mutable.Map[Int,Int]
+  ): mutable.Map[Int,Int] = {
 
-    val diff = newStates.clone()
-    diff --= existing
-    diff
+    val result = mutable.Map[Int,Int]()
 
-  }
+    newStates.foreach{ case (s,d) =>
 
-  /**
-   * Fast check if new states exist
-   */
-  def hasNewStates(
-      newStates: BitSet,
-      existing: BitSet
-  ): Boolean = {
+      if(!existing.contains(s) || existing(s) > d){
+        result(s) = d
+      }
 
-    val diff = newStates.clone()
-    diff --= existing
-    diff.nonEmpty
+    }
+
+    result
   }
 
 }

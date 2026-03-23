@@ -1,7 +1,7 @@
 package model
 
-import scala.collection.mutable.BitSet
+import scala.collection.mutable
 
 case class Message(
-  states: BitSet
+  states: mutable.Map[Int, Int]
 )
