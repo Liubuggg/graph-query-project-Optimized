@@ -5,24 +5,24 @@ import utils.GraphLoader
 import automaton.NFAConstructor
 import utils.ExperimentLogger
 import query.QueryMapper
-import config.Config
 import engine.NaiveStateEngine
 import engine.OptimizedEngine
 import engine.FrontierEngine
 import engine.HybridEngine
-
 import query.QueryParser
 import query.ASTPrinter
 import automaton.NFAPrinter
 import metrics.IterationMetrics
+import metrics.DistributedStatistics
+import metrics.FrontierStatistics
+import config.Config
 
 object Main {
 
   def main(args: Array[String]): Unit = {
-    
 
-    if (args.length < 7) {
-      println("Usage: dataset mode engine query compression pruning msgopt")
+    if (args.length < 4) {
+      println("Usage: dataset mode engine query")
       sys.exit(1)
     }
 
@@ -30,10 +30,6 @@ object Main {
     val mode    = args(1)
     val engine  = args(2)
     val query   = args(3)
-
-    val useCompression = if (args.length > 4) args(4).toBoolean else false
-    val usePruning     = if (args.length > 5) args(5).toBoolean else false
-    val useMsgOpt      = if (args.length > 6) args(6).toBoolean else false
 
     val spark =
       SparkSession.builder()
@@ -44,85 +40,66 @@ object Main {
         .config("spark.serializer","org.apache.spark.serializer.KryoSerializer")
         .getOrCreate()
 
-    val maxIter = 20
+    val maxIter = Config.maxIterations
 
     println("================================")
     println(s"Dataset : $dataset")
     println(s"Query   : $query")
     println(s"Mode    : $mode")
     println(s"Engine  : $engine")
-    println(s"Compression: $useCompression")
-    println(s"Pruning    : $usePruning")
-    println(s"MsgOpt     : $useMsgOpt")
     println("================================")
 
-    metrics.IterationMetrics.reset()
+    IterationMetrics.reset()
+
     val start = System.currentTimeMillis()
-    utils.MessageCounter.reset()
 
     /** 加载图 */
-    val graph = GraphLoader.loadGraph(spark, dataset, mode)
-    /** 触发Spark计算 */
+
+    val graph =
+      GraphLoader.loadGraph(spark, dataset, mode)
+
     graph.cache()
 
     /** 查询 → NFA */
-    val rpq = QueryMapper.map(query)
+
+    val rpq =
+      QueryMapper.map(query)
+
     println(s"RPQ: $rpq")
 
-    val ast = QueryParser.parse(rpq)
+    val ast =
+      QueryParser.parse(rpq)
 
     println("=== AST ===")
     ASTPrinter.print(ast)
 
-    val nfa = NFAConstructor.build(ast)
+    val nfa =
+      NFAConstructor.build(ast)
+
     NFAPrinter.print(nfa)
 
     /** 执行 RPQ */
+
     val result = engine match {
 
-  case "naive" =>
+      case "naive" =>
+        NaiveStateEngine.run(graph, nfa, maxIter)
 
-    NaiveStateEngine.run(
-      graph,
-      nfa,
-      maxIter
-    )
+      case "optimized" =>
+        OptimizedEngine.run(graph, nfa, maxIter)
 
-  case "optimized" =>
+      case "frontier" =>
+        FrontierEngine.run(graph, nfa, maxIter)
 
-    OptimizedEngine.run(
-      graph,
-      nfa,
-      maxIter
-    )
+      case "hybrid" =>
+        HybridEngine.run(graph, nfa, maxIter)
 
-  case "frontier" =>
-
-    FrontierEngine.run(
-      graph,
-      nfa,
-      maxIter
-    )
-
-  case "hybrid" =>
-
-    HybridEngine.run(
-      graph,
-      nfa,
-      maxIter
-    )
-
-  case _ =>
-
-    NaiveStateEngine.run(
-      graph,
-      nfa,
-      maxIter
-    )
-
-}
+      case _ =>
+        NaiveStateEngine.run(graph, nfa, maxIter)
+    }
 
     /** 实验日志 */
+
     ExperimentLogger.log(
       dataset,
       mode,
@@ -133,12 +110,37 @@ object Main {
       start
     )
 
+    /** Pregel统计 */
 
-    /** 实验统计 */
     IterationMetrics.print()
-    println("Messages: " + utils.MessageCounter.get())
-    println("Total Iterations: " + metrics.IterationMetrics.size)  
+    FrontierStatistics.print()
+
+    /** 分布式路径统计 */
+
+    val stat =
+      DistributedStatistics.compute(result)
+
+    println()
+    println("========= Distributed Metrics =========")
+
+    val avgDepth =
+      if(stat.pathCount == 0) 0
+      else stat.totalDepth.toDouble / stat.pathCount
+
+    val avgStates =
+      if(stat.vertexCount == 0) 0
+      else stat.totalStates.toDouble / stat.vertexCount
+
+    println("Path count: " + stat.pathCount)
+    println("Longest path: " + stat.maxDepth)
+    println("Average path length: " + avgDepth)
+
+    println()
+    println("Avg states per vertex: " + avgStates)
+    println("Max states per vertex: " + stat.maxStates)
+
     spark.stop()
+
   }
 
 }

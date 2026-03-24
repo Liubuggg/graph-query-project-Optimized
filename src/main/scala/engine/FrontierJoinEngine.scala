@@ -7,6 +7,7 @@ import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
+import metrics.FrontierStatistics
 
 object FrontierEngine {
 
@@ -18,6 +19,9 @@ object FrontierEngine {
 
     MessageCounter.reset()
     IterationMetrics.reset()
+    FrontierStatistics.reset()
+
+    var iterRecorded = false
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
@@ -29,10 +33,7 @@ object FrontierEngine {
         val states =
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(
-          states.clone(),
-          states.clone()
-        )
+        VertexState(states.clone(), states.clone())
 
       }
 
@@ -46,7 +47,14 @@ object FrontierEngine {
         if(msg.isEmpty) state
         else{
 
+          if(!iterRecorded){
+            IterationMetrics.nextIteration()
+            FrontierStatistics.nextIteration()
+            iterRecorded = true
+          }
+
           IterationMetrics.active()
+          FrontierStatistics.record()
 
           val merged =
             StateCompression.mergeDepth(
@@ -72,6 +80,8 @@ object FrontierEngine {
         if(frontier.isEmpty)
           Iterator.empty
         else{
+
+          iterRecorded = false
 
           val next=
             mutable.Map[Int,Int]()

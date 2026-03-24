@@ -46,16 +46,19 @@ object ExperimentLogger {
       else
         MessageCounter.get()
 
+    println()
+    println("========= Experiment Result =========")
+
     println(s"Vertices: $vertices")
     println(s"Edges: $edges")
     println(s"Match vertices: $matchVertices")
+
     println(s"Iterations: ${IterationMetrics.size}")
     println(s"Messages: $msgCount")
     println(s"Execution Time(ms): ${end - startTime}")
+
     println(s"Max depth: $maxDepth")
     println(s"Avg depth: $avgDepth")
-
-    IterationMetrics.print()
 
   }
 

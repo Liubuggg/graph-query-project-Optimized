@@ -6,6 +6,7 @@ import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
+import metrics.FrontierStatistics
 
 object NaiveStateEngine {
 
@@ -17,6 +18,9 @@ object NaiveStateEngine {
 
     MessageCounter.reset()
     IterationMetrics.reset()
+    FrontierStatistics.reset()
+
+    var iterRecorded = false
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
@@ -28,11 +32,7 @@ object NaiveStateEngine {
         val states =
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(
-          states.clone(),
-          states.clone()
-        )
-
+        VertexState(states.clone(), states.clone())
       }
 
     val initialMsg =
@@ -45,13 +45,20 @@ object NaiveStateEngine {
         if(msg.isEmpty) state
         else{
 
+          if(!iterRecorded){
+            IterationMetrics.nextIteration()
+            FrontierStatistics.nextIteration()
+            iterRecorded = true
+          }
+
           IterationMetrics.active()
+          FrontierStatistics.record()
 
           val merged =
             state.states.clone()
 
           msg.foreach{
-            case(k,v) =>
+            case(k,v)=>
 
               val prev =
                 merged.getOrElse(k,Int.MaxValue)
@@ -64,7 +71,7 @@ object NaiveStateEngine {
             mutable.Map[Int,Int]()
 
           merged.foreach{
-            case(k,v)=> 
+            case(k,v)=>
               if(!state.states.contains(k))
                 delta(k)=v
           }
@@ -83,6 +90,8 @@ object NaiveStateEngine {
         if(frontier.isEmpty)
           Iterator.empty
         else{
+
+          iterRecorded = false
 
           val next =
             mutable.Map[Int,Int]()
@@ -134,8 +143,7 @@ object NaiveStateEngine {
 
       (a,b)=>{
 
-        val result=
-          a.clone()
+        val result=a.clone()
 
         b.foreach{
           case(k,v)=>

@@ -7,6 +7,7 @@ import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
+import metrics.DepthStatistics
 
 object HybridEngine {
 
@@ -18,6 +19,8 @@ object HybridEngine {
 
     MessageCounter.reset()
     IterationMetrics.reset()
+
+    var iterRecorded = false
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
@@ -41,11 +44,15 @@ object HybridEngine {
 
     Pregel(initialGraph,initialMsg,maxIter)(
 
-      // ---------------- vertex program ----------------
       (vid,state,msg)=>{
 
         if(msg.isEmpty) state
         else{
+
+          if(!iterRecorded){
+            IterationMetrics.nextIteration()
+            iterRecorded = true
+          }
 
           IterationMetrics.active()
 
@@ -61,24 +68,29 @@ object HybridEngine {
               state.states
             )
 
+          merged.values.foreach { d =>
+            DepthStatistics.record(d)
+          }
+
           VertexState(merged,delta)
 
         }
 
       },
 
-      // ---------------- send message ----------------
       triplet=>{
 
         val frontier =
           if(triplet.srcAttr.frontier.nonEmpty)
             triplet.srcAttr.frontier
           else
-            triplet.srcAttr.states   // ⭐ Hybrid核心差异
+            triplet.srcAttr.states
 
         if(frontier.isEmpty)
           Iterator.empty
         else{
+
+          iterRecorded = false
 
           val next =
             mutable.Map[Int,Int]()
@@ -135,7 +147,6 @@ object HybridEngine {
 
       },
 
-      // ---------------- merge msg ----------------
       (a,b)=>{
 
         val result = a.clone()

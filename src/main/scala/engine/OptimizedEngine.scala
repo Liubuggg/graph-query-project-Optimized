@@ -7,6 +7,7 @@ import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
+import metrics.DepthStatistics
 
 object OptimizedEngine {
 
@@ -19,14 +20,28 @@ object OptimizedEngine {
     MessageCounter.reset()
     IterationMetrics.reset()
 
+    var iterRecorded = false
+
     val sc =
       graph.vertices.sparkContext
+
+    /** ---------- Transition Matrix ---------- */
 
     val matrix =
       TransitionMatrix.build(nfa)
 
     val bcMatrix =
       sc.broadcast(matrix)
+
+    /** ---------- Edge Label Index ---------- */
+
+    val labelIndex =
+      EdgeLabelIndex.build(graph)
+
+    val bcLabelIndex =
+      sc.broadcast(labelIndex)
+
+    /** ---------- start states ---------- */
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
@@ -50,11 +65,17 @@ object OptimizedEngine {
 
     Pregel(initialGraph,initialMsg,maxIter)(
 
-      // ---------------- vertex program ----------------
+      /** ---------------- Vertex Program ---------------- */
+
       (vid,state,msg)=>{
 
         if(msg.isEmpty) state
         else{
+
+          if(!iterRecorded){
+            IterationMetrics.nextIteration()
+            iterRecorded = true
+          }
 
           IterationMetrics.active()
 
@@ -70,80 +91,101 @@ object OptimizedEngine {
               state.states
             )
 
+          merged.values.foreach(
+            DepthStatistics.record(d)
+          )
+
           VertexState(merged,delta)
 
         }
 
       },
 
-      // ---------------- send message ----------------
+      /** ---------------- Send Message ---------------- */
+
       triplet=>{
 
-        val frontier =
-          triplet.srcAttr.frontier
+        /** ⭐ Active Vertex Filtering */
 
-        if(frontier.isEmpty)
+        if(!ActiveVertexFilter.active(triplet.srcAttr))
           Iterator.empty
         else{
 
-          val matrix =
-            bcMatrix.value
+          val frontier =
+            triplet.srcAttr.frontier
 
-          val labelId =
-            matrix.labelMap
-              .getOrElse(triplet.attr,-1)
-
-          if(labelId == -1)
+          if(frontier.isEmpty)
             Iterator.empty
           else{
 
-            val next =
-              mutable.Map[Int,Int]()
+            iterRecorded = false
 
-            frontier.foreach{
+            val matrix =
+              bcMatrix.value
 
-              case(s,d)=>
+            val labelId =
+              matrix.labelMap
+                .getOrElse(triplet.attr,-1)
 
-                val nextStates =
-                  matrix.table(s)(labelId)
+            if(labelId == -1)
+              Iterator.empty
+            else{
 
-                nextStates.foreach{ns=>
+              val next =
+                mutable.Map[Int,Int]()
 
-                  val depth=d+1
+              frontier.foreach{
 
-                  val closure =
-                    nfa.epsilonClosure(Set(ns))
+                case(s,d)=>
 
-                  closure.foreach{c=>
+                  val nextStates =
+                    matrix.table(s)(labelId)
 
-                    val prev =
-                      next.getOrElse(c,Int.MaxValue)
+                  nextStates.foreach{ns=>
 
-                    if(depth<prev)
-                      next(c)=depth
+                    val depth = d + 1
+
+                    /** ---------- 防止路径爆炸 ---------- */
+
+                    if(StateControl.allow(depth)){
+
+                      val closure =
+                        nfa.epsilonClosure(Set(ns))
+
+                      closure.foreach{c=>
+
+                        val prev =
+                          next.getOrElse(c,Int.MaxValue)
+
+                        if(depth < prev)
+                          next(c) = depth
+
+                      }
+
+                    }
 
                   }
 
-                }
+              }
+
+              val pruned =
+                Pruning.pruneDepth(
+                  next,
+                  triplet.dstAttr.states
+                )
+
+              if(pruned.nonEmpty){
+
+                MessageCounter.increment()
+                IterationMetrics.message()
+
+                Iterator(
+                  triplet.dstId -> pruned
+                )
+
+              } else Iterator.empty
 
             }
-
-            val pruned =
-              Pruning.pruneDepth(
-                next,
-                triplet.dstAttr.states
-              )
-
-            if(pruned.nonEmpty){
-
-              MessageCounter.increment()
-              IterationMetrics.message()
-
-              Iterator(
-                triplet.dstId -> pruned
-              )
-
-            } else Iterator.empty
 
           }
 
@@ -151,7 +193,8 @@ object OptimizedEngine {
 
       },
 
-      // ---------------- merge msg ----------------
+      /** ---------------- Merge Message ---------------- */
+
       (a,b)=>{
 
         val result =
@@ -163,8 +206,8 @@ object OptimizedEngine {
             val prev =
               result.getOrElse(k,Int.MaxValue)
 
-            if(v<prev)
-              result(k)=v
+            if(v < prev)
+              result(k) = v
         }
 
         result

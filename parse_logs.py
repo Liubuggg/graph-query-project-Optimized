@@ -12,8 +12,8 @@ patterns = {
     "vertices": r"Vertices:\s*(\d+)",
     "edges": r"Edges:\s*(\d+)",
     "match_vertices": r"Match vertices:\s*(\d+)",
-    "active_vertices": r"Active vertices:\s*(\d+)",
-    "messages": r"Pregel message updates:\s*(\d+)",
+    "active_vertices": r"activeVertices\s*(\d+)",
+    "messages": r"Messages:\s*(\d+)",
     "time": r"Execution Time\(ms\):\s*(\d+)",
     "iterations": r"Total Iterations:\s*(\d+)"
 }
