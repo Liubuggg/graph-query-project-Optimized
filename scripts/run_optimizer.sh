@@ -25,49 +25,53 @@ do
 
   for query in "${queries[@]}"
   do
+
     echo "================================"
     echo "Dataset: $name | Query: $query"
     echo "================================"
 
-    # 1️⃣ naive 模式（不使用优化）
-    $SPARK --class main.Main \
+    $SPARK \
+      --class main.Main \
       --master local[4] \
-      --driver-memory 4G \
-      --executor-memory 4G \
-      --conf spark.executor.memoryOverhead=1G \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
       --conf spark.ui.showConsoleProgress=false \
       $JAR \
       $dataset $mode naive $query false false false \
       > logs/${name}_${query}_naive.log
 
-    # 2️⃣ optimized 模式（全开优化）
-    $SPARK --class main.Main \
+
+    $SPARK \
+      --class main.Main \
       --master local[4] \
-      --driver-memory 4G \
-      --executor-memory 4G \
-      --conf spark.executor.memoryOverhead=1G \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
       --conf spark.ui.showConsoleProgress=false \
       $JAR \
       $dataset $mode optimized $query true true true \
       > logs/${name}_${query}_opt.log
 
-    # 3️⃣ frontier engine
-    $SPARK --class main.Main \
+
+    $SPARK \
+      --class main.Main \
       --master local[4] \
-      --driver-memory 4G \
-      --executor-memory 4G \
-      --conf spark.executor.memoryOverhead=1G \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
       --conf spark.ui.showConsoleProgress=false \
       $JAR \
       $dataset $mode frontier $query true true true \
       > logs/${name}_${query}_frontier.log
 
-    # hybrid engine
-    $SPARK --class main.Main \
+
+    $SPARK \
+      --class main.Main \
       --master local[4] \
-      --driver-memory 4G \
-      --executor-memory 4G \
-      --conf spark.executor.memoryOverhead=1G \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
       --conf spark.ui.showConsoleProgress=false \
       $JAR \
       $dataset $mode hybrid $query true true true \

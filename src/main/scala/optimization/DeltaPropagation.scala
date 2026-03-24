@@ -1,31 +1,31 @@
 package optimization
 
+import scala.collection.mutable
+
 object DeltaPropagation {
 
-  def deltaDepth(
-      oldMap: scala.collection.mutable.Map[Int,Int],
-      newMap: scala.collection.mutable.Map[Int,Int]
-  ): scala.collection.mutable.Map[Int,Int] = {
+  def deltaDepthAllowDeeper(
+      newState: mutable.Map[Int,Int],
+      oldState: mutable.Map[Int,Int]
+  ): mutable.Map[Int,Int] = {
 
-    val result =
-      scala.collection.mutable.Map[Int,Int]()
+    val delta =
+      mutable.Map[Int,Int]()
 
-    oldMap.foreach { case (k,v) =>
-      result(k) = v
-    }
+    newState.foreach{
 
-    newMap.foreach { case (k,v) =>
+      case (k,v) =>
 
-      val prev =
-        result.getOrElse(k, Int.MaxValue)
+        val prev =
+          oldState.getOrElse(k,Int.MaxValue)
 
-      if (v < prev) {
-        result(k) = v
-      }
+        if(v < prev)
+          delta(k) = v
 
     }
 
-    result
+    delta
+
   }
 
 }

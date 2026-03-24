@@ -1,11 +1,10 @@
 package engine
 
 import automaton.NFA
-import model._
+import model.VertexState
+import optimization._
 import org.apache.spark.graphx._
 import scala.collection.mutable
-import optimization._
-import config.Config
 import utils.MessageCounter
 import metrics.IterationMetrics
 
@@ -13,89 +12,122 @@ object HybridEngine {
 
   def run(
       graph: Graph[Int,String],
-      nfa: NFA
+      nfa: NFA,
+      maxIter:Int
   ): Graph[VertexState,String] = {
 
     MessageCounter.reset()
+    IterationMetrics.reset()
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0))
-        .toMap
+        .map(s => (s,0)).toMap
 
-    val g =
-      graph.mapVertices{ (_,_) =>
-        VertexState(
-          mutable.Map(startStates.toSeq:_*),
+    val initialGraph =
+      graph.mapVertices{(_,_) =>
+
+        val states =
           mutable.Map(startStates.toSeq:_*)
+
+        VertexState(
+          states.clone(),
+          states.clone()
         )
+
       }
-      .partitionBy(PartitionStrategy.EdgePartition2D)
-      .cache()
 
-    val initialMessage =
-      Message(mutable.Map())
+    val initialMsg =
+      mutable.Map[Int,Int]()
 
-    Pregel(g, initialMessage, Config.maxIterations)(
+    Pregel(initialGraph,initialMsg,maxIter)(
 
-      (id,attr,msg) => {
+      // ---------------- vertex program ----------------
+      (vid,state,msg)=>{
 
-        val merged =
-          StateCompression.mergeDepth(
-            attr.states,
-            msg.states
-          )
+        if(msg.isEmpty) state
+        else{
 
-        val delta =
-          DeltaPropagation.deltaDepth(
-            merged,
-            attr.states
-          )
+          IterationMetrics.active()
 
-        VertexState(merged,delta)
+          val merged =
+            StateCompression.mergeDepth(
+              state.states,
+              msg
+            )
+
+          val delta =
+            DeltaPropagation.deltaDepthAllowDeeper(
+              merged,
+              state.states
+            )
+
+          VertexState(merged,delta)
+
+        }
 
       },
 
-      triplet => {
+      // ---------------- send message ----------------
+      triplet=>{
 
-        if(triplet.srcAttr.frontier.isEmpty)
+        val frontier =
+          if(triplet.srcAttr.frontier.nonEmpty)
+            triplet.srcAttr.frontier
+          else
+            triplet.srcAttr.states   // ⭐ Hybrid核心差异
+
+        if(frontier.isEmpty)
           Iterator.empty
-        else {
+        else{
 
-          val nextStates =
-            triplet.srcAttr.frontier.flatMap{
+          val next =
+            mutable.Map[Int,Int]()
 
-              case (s,d) =>
+          frontier.foreach{
 
-                nfa.transitions
-                  .getOrElse(s,Set())
-                  .filter(_.label==triplet.attr)
-                  .flatMap{ t =>
+            case(s,d)=>
 
-                    nfa.epsilonClosure(Set(t.next))
-                      .map(ns => (ns,d+1))
+              nfa.transitions.get(s).foreach{
+
+                _.foreach{t=>
+
+                  if(t.label==triplet.attr){
+
+                    val depth=d+1
+
+                    val closure =
+                      nfa.epsilonClosure(Set(t.next))
+
+                    closure.foreach{ns=>
+
+                      val prev =
+                        next.getOrElse(ns,Int.MaxValue)
+
+                      if(depth<prev)
+                        next(ns)=depth
+
+                    }
 
                   }
 
-            }
+                }
 
-          val nextMap =
-            mutable.Map(nextStates.toSeq:_*)
+              }
+
+          }
 
           val pruned =
             Pruning.pruneDepth(
-              nextMap,
+              next,
               triplet.dstAttr.states
             )
 
           if(pruned.nonEmpty){
 
             MessageCounter.increment()
+            IterationMetrics.message()
 
-            Iterator(
-              triplet.dstId ->
-              Message(pruned)
-            )
+            Iterator(triplet.dstId -> pruned)
 
           } else Iterator.empty
 
@@ -103,18 +135,22 @@ object HybridEngine {
 
       },
 
-      (a,b) => {
+      // ---------------- merge msg ----------------
+      (a,b)=>{
 
-        b.states.foreach{
+        val result = a.clone()
 
-          case (k,v) =>
+        b.foreach{
+          case(k,v)=>
 
-            if(!a.states.contains(k) || a.states(k)>v)
-              a.states(k)=v
+            val prev =
+              result.getOrElse(k,Int.MaxValue)
 
+            if(v<prev)
+              result(k)=v
         }
 
-        a
+        result
 
       }
 

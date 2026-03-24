@@ -44,6 +44,8 @@ object Main {
         .config("spark.serializer","org.apache.spark.serializer.KryoSerializer")
         .getOrCreate()
 
+    val maxIter = 20
+
     println("================================")
     println(s"Dataset : $dataset")
     println(s"Query   : $query")
@@ -82,7 +84,8 @@ object Main {
 
     NaiveStateEngine.run(
       graph,
-      nfa
+      nfa,
+      maxIter
     )
 
   case "optimized" =>
@@ -90,7 +93,7 @@ object Main {
     OptimizedEngine.run(
       graph,
       nfa,
-      20
+      maxIter
     )
 
   case "frontier" =>
@@ -98,21 +101,23 @@ object Main {
     FrontierEngine.run(
       graph,
       nfa,
-      20
+      maxIter
     )
 
   case "hybrid" =>
 
     HybridEngine.run(
       graph,
-      nfa
+      nfa,
+      maxIter
     )
 
   case _ =>
 
     NaiveStateEngine.run(
       graph,
-      nfa
+      nfa,
+      maxIter
     )
 
 }

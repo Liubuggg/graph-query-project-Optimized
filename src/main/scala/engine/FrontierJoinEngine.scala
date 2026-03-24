@@ -1,10 +1,10 @@
 package engine
 
 import automaton.NFA
-import model._
+import model.VertexState
+import optimization._
 import org.apache.spark.graphx._
 import scala.collection.mutable
-import optimization._
 import utils.MessageCounter
 import metrics.IterationMetrics
 
@@ -17,128 +17,137 @@ object FrontierEngine {
   ): Graph[VertexState,String] = {
 
     MessageCounter.reset()
+    IterationMetrics.reset()
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0))
-        .toMap
+        .map(s => (s,0)).toMap
 
-    var g =
-      graph.mapVertices{ (_,_) =>
-        VertexState(
-          mutable.Map(startStates.toSeq:_*),
+    val initialGraph =
+      graph.mapVertices{(_,_) =>
+
+        val states =
           mutable.Map(startStates.toSeq:_*)
-        )
-      }.cache()
 
-    val edges =
-      g.edges
-        .map(e => (e.srcId,(e.dstId,e.attr)))
-        .groupByKey()
-
-    for(iter <- 1 to maxIter){
-
-      val frontier =
-        FrontierRDD.extract(g).cache()
-
-      val activeVertices =
-        frontier.count()
-
-      if(activeVertices == 0){
-
-        IterationMetrics.record(
-          iter,
-          MessageCounter.get(),
-          0
+        VertexState(
+          states.clone(),
+          states.clone()
         )
 
-        frontier.unpersist()
-
-        return g
       }
 
-      val messages =
-        frontier
-          .join(edges)
-          .flatMap{
+    val initialMsg =
+      mutable.Map[Int,Int]()
 
-            case (_, (state,adj)) =>
+    Pregel(initialGraph,initialMsg,maxIter)(
 
-              adj.flatMap{
+      (vid,state,msg)=>{
 
-                case (dst,label) =>
+        if(msg.isEmpty) state
+        else{
 
-                  state.frontier.flatMap{
+          IterationMetrics.active()
 
-                    case (s,d) =>
+          val merged =
+            StateCompression.mergeDepth(
+              state.states,msg
+            )
 
-                      nfa.transitions
-                        .getOrElse(s,Set())
-                        .filter(_.label==label)
-                        .flatMap{ t =>
+          val delta =
+            DeltaPropagation.deltaDepthAllowDeeper(
+              merged,state.states
+            )
 
-                          nfa.epsilonClosure(Set(t.next))
-                            .map{ ns =>
+          VertexState(merged,delta)
 
-                              MessageCounter.increment()
+        }
 
-                              (dst,(ns,d+1))
+      },
 
-                            }
+      triplet=>{
 
-                        }
+        val frontier=
+          triplet.srcAttr.frontier
+
+        if(frontier.isEmpty)
+          Iterator.empty
+        else{
+
+          val next=
+            mutable.Map[Int,Int]()
+
+          frontier.foreach{
+
+            case(s,d)=>
+
+              nfa.transitions.get(s).foreach{
+
+                _.foreach{t=>
+
+                  if(t.label==triplet.attr){
+
+                    val depth=d+1
+
+                    val closure=
+                      nfa.epsilonClosure(Set(t.next))
+
+                    closure.foreach{ns=>
+
+                      val prev=
+                        next.getOrElse(ns,Int.MaxValue)
+
+                      if(depth<prev)
+                        next(ns)=depth
+
+                    }
 
                   }
+
+                }
 
               }
 
           }
 
-      frontier.unpersist()
+          val pruned =
+            Pruning.pruneDepth(
+              next,
+              triplet.dstAttr.states
+            )
 
-      val merged =
-        messages
-          .groupByKey()
-          .mapValues(v =>
-            mutable.Map(v.toSeq:_*)
-          )
+          if(pruned.nonEmpty){
 
-      val newVerts =
-        g.vertices.leftJoin(merged){
+            MessageCounter.increment()
+            IterationMetrics.message()
 
-          case (_,oldState,Some(msg)) =>
+            Iterator(triplet.dstId->pruned)
 
-            val delta =
-              DeltaPropagation.deltaDepth(
-                msg,
-                oldState.states
-              )
-
-            val ns =
-              StateCompression.mergeDepth(
-                oldState.states,
-                delta
-              )
-
-            VertexState(ns,delta)
-
-          case (_,oldState,None) =>
-
-            VertexState(oldState.states,mutable.Map())
+          } else Iterator.empty
 
         }
 
-      g = Graph(newVerts,g.edges).cache()
+      },
 
-      IterationMetrics.record(
-        iter,
-        MessageCounter.get(),
-        activeVertices
-      )
+      (a,b)=>{
 
-    }
+        val result=a.clone()
 
-    g
+        b.foreach{
+          case(k,v)=>
+
+            val prev=
+              result.getOrElse(k,Int.MaxValue)
+
+            if(v<prev)
+              result(k)=v
+        }
+
+        result
+
+      }
+
+    )
+
   }
 
 }

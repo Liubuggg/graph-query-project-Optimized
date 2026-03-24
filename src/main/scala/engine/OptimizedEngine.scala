@@ -5,211 +5,173 @@ import model.VertexState
 import optimization._
 import org.apache.spark.graphx._
 import scala.collection.mutable
+import utils.MessageCounter
+import metrics.IterationMetrics
 
 object OptimizedEngine {
 
   def run(
-      graph: Graph[Int, String],
+      graph: Graph[Int,String],
       nfa: NFA,
-      maxIter: Int
-  ): Graph[VertexState, String] = {
+      maxIter:Int
+  ): Graph[VertexState,String] = {
 
-    val sc = graph.vertices.sparkContext
+    MessageCounter.reset()
+    IterationMetrics.reset()
 
-    /*
-     -----------------------------------------
-     Build Transition Matrix
-     -----------------------------------------
-     */
+    val sc =
+      graph.vertices.sparkContext
 
-    val transitionMatrix =
+    val matrix =
       TransitionMatrix.build(nfa)
 
     val bcMatrix =
-      sc.broadcast(transitionMatrix)
+      sc.broadcast(matrix)
 
-    /*
-     -----------------------------------------
-     Build Edge Label Index
-     -----------------------------------------
-     */
-
-    val labelIndex =
-      EdgeLabelIndex.build(graph)
-
-    /*
-     -----------------------------------------
-     Initialize Vertex States
-     -----------------------------------------
-     */
-
-    val startState =
-      nfa.startState
+    val startStates =
+      nfa.epsilonClosure(Set(nfa.startState))
+        .map(s => (s,0)).toMap
 
     val initialGraph =
-      graph.mapVertices { case (_, _) =>
+      graph.mapVertices{(_,_) =>
 
         val states =
-          mutable.Map[Int, Int](startState -> 0)
+          mutable.Map(startStates.toSeq:_*)
 
         VertexState(
-          states = states.clone(),
-          frontier = states.clone()
+          states.clone(),
+          states.clone()
         )
 
       }
 
-    /*
-     -----------------------------------------
-     Initial Message
-     -----------------------------------------
-     */
-
     val initialMsg =
-      mutable.Map[Int, Int]()
+      mutable.Map[Int,Int]()
 
-    /*
-     -----------------------------------------
-     Pregel Iteration
-     -----------------------------------------
-     */
+    Pregel(initialGraph,initialMsg,maxIter)(
 
-    val result =
-      Pregel(
-        initialGraph,
-        initialMsg,
-        maxIter
-      )(
+      // ---------------- vertex program ----------------
+      (vid,state,msg)=>{
 
-        /*
-         Vertex Program
-         */
+        if(msg.isEmpty) state
+        else{
 
-        (vid, state, msg) => {
+          IterationMetrics.active()
 
-          if (msg.isEmpty) {
-
-            state
-
-          } else {
-
-            val newStates =
-              StateCompression.mergeDepth(
-                state.states,
-                msg
-              )
-
-            val newFrontier =
-              DeltaPropagation.deltaDepth(
-                newStates,
-                state.states
-              )
-
-            VertexState(
-              states = newStates,
-              frontier = newFrontier
+          val merged =
+            StateCompression.mergeDepth(
+              state.states,
+              msg
             )
 
-          }
+          val delta =
+            DeltaPropagation.deltaDepthAllowDeeper(
+              merged,
+              state.states
+            )
 
-        },
+          VertexState(merged,delta)
 
-        /*
-         Send Message
-         */
+        }
 
-        triplet => {
+      },
+
+      // ---------------- send message ----------------
+      triplet=>{
+
+        val frontier =
+          triplet.srcAttr.frontier
+
+        if(frontier.isEmpty)
+          Iterator.empty
+        else{
 
           val matrix =
             bcMatrix.value
 
-          val srcStates =
-            triplet.srcAttr.frontier
+          val labelId =
+            matrix.labelMap
+              .getOrElse(triplet.attr,-1)
 
-          if (srcStates.isEmpty) {
-
+          if(labelId == -1)
             Iterator.empty
+          else{
 
-          } else {
+            val next =
+              mutable.Map[Int,Int]()
 
-            val messages =
-              mutable.Map[Int, Int]()
+            frontier.foreach{
 
-            srcStates.foreach { case (state, depth) =>
+              case(s,d)=>
 
-              val key =
-                (state, triplet.attr)
+                val nextStates =
+                  matrix.table(s)(labelId)
 
-              matrix.get(key).foreach { nextStates =>
+                nextStates.foreach{ns=>
 
-                nextStates.foreach { next =>
+                  val depth=d+1
 
-                  val newDepth =
-                    depth + 1
+                  val closure =
+                    nfa.epsilonClosure(Set(ns))
 
-                  val prev =
-                    messages.getOrElse(next, Int.MaxValue)
+                  closure.foreach{c=>
 
-                  if (newDepth < prev) {
-                    messages(next) = newDepth
+                    val prev =
+                      next.getOrElse(c,Int.MaxValue)
+
+                    if(depth<prev)
+                      next(c)=depth
+
                   }
 
                 }
 
-              }
-
             }
 
-            if (messages.nonEmpty) {
-
-              Iterator(
-                (
-                  triplet.dstId,
-                  messages
-                )
+            val pruned =
+              Pruning.pruneDepth(
+                next,
+                triplet.dstAttr.states
               )
 
-            } else {
+            if(pruned.nonEmpty){
 
-              Iterator.empty
+              MessageCounter.increment()
+              IterationMetrics.message()
 
-            }
+              Iterator(
+                triplet.dstId -> pruned
+              )
 
-          }
-
-        },
-
-        /*
-         Merge Message
-         */
-
-        (a, b) => {
-
-          val result =
-            mutable.Map[Int, Int]()
-
-          a.foreach { case (k, v) =>
-            result(k) = v
-          }
-
-          b.foreach { case (k, v) =>
-
-            val prev =
-              result.getOrElse(k, Int.MaxValue)
-
-            if (v < prev) {
-              result(k) = v
-            }
+            } else Iterator.empty
 
           }
-
-          result
 
         }
 
-      )
+      },
 
-    result
+      // ---------------- merge msg ----------------
+      (a,b)=>{
+
+        val result =
+          a.clone()
+
+        b.foreach{
+          case(k,v)=>
+
+            val prev =
+              result.getOrElse(k,Int.MaxValue)
+
+            if(v<prev)
+              result(k)=v
+        }
+
+        result
+
+      }
+
+    )
 
   }
 

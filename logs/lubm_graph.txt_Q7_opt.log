@@ -1,0 +1,47 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q7
+Mode    : labeled
+Engine  : optimized
+Compression: true
+Pruning    : true
+MsgOpt     : true
+================================
+RPQ: (b|e)+b
+=== AST ===
+Concat
+  Plus
+    Union
+      Label(b)
+      Label(e)
+  Label(b)
+=== NFA ===
+Start state: 0
+Final states: 7
+Transitions:
+0 --ε--> 2
+0 --ε--> 4
+5 --ε--> 1
+1 --ε--> 0
+1 --ε--> 6
+6 --b--> 7
+2 --b--> 3
+3 --ε--> 1
+4 --e--> 5
+================
+Vertices: 207426
+Edges: 586016
+Match vertices: 9985
+Iterations: 0
+Messages: 486962
+Execution Time(ms): 17604
+Max depth: 2
+Avg depth: 0.2296844727373374
+
+===== Iteration Metrics =====
+iter messages activeVertices
+
+===== Iteration Metrics =====
+iter messages activeVertices
+Messages: 486962
+Total Iterations: 0

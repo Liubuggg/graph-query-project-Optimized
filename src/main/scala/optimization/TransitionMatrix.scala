@@ -1,33 +1,78 @@
 package optimization
 
 import automaton.NFA
+import automaton.Transition
+
+import scala.collection.mutable
 
 object TransitionMatrix {
 
-  def build(
-      nfa: NFA
-  ): Map[(Int,String), Set[Int]] = {
+  case class Matrix(
+      table: Array[Array[Array[Int]]],
+      labelMap: Map[String,Int]
+  )
 
-    val matrix =
-      scala.collection.mutable.Map[(Int,String),Set[Int]]()
+  def build(nfa: NFA): Matrix = {
 
-    for((state,transitions) <- nfa.transitions){
+    val labels =
+      nfa.transitions
+        .values
+        .flatten
+        .map(_.label)
+        .filter(_ != "ε")
+        .toSet
+        .toArray
+        .sorted
 
-      transitions.foreach{ t =>
+    val labelMap =
+      labels.zipWithIndex.toMap
 
-        val key = (state,t.label)
+    val maxState =
+      (nfa.transitions.keys ++
+       nfa.transitions.values.flatten.map(_.next)).max + 1
 
-        val next =
-          matrix.getOrElse(key,Set())
+    val table =
+      Array.fill(maxState)(
+        Array.fill(labels.length)(
+          Array.empty[Int]
+        )
+      )
 
-        matrix(key) =
-          next + t.next
+    val buffer =
+      Array.fill(maxState)(
+        Array.fill(labels.length)(
+          mutable.ArrayBuffer[Int]()
+        )
+      )
 
-      }
+    nfa.transitions.foreach {
+
+      case (src, trans) =>
+
+        trans.foreach { t =>
+
+          if(t.label != "ε"){
+
+            val lid =
+              labelMap(t.label)
+
+            buffer(src)(lid) += t.next
+
+          }
+
+        }
 
     }
 
-    matrix.toMap
+    for{
+      s <- buffer.indices
+      l <- buffer(s).indices
+    }{
+      table(s)(l) =
+        buffer(s)(l).toArray
+    }
+
+    Matrix(table,labelMap)
 
   }
 

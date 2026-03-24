@@ -1,122 +1,157 @@
 package engine
 
 import automaton.NFA
-import model._
+import model.VertexState
 import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
-import config.Config
-import optimization.DeltaPropagation
 import metrics.IterationMetrics
 
 object NaiveStateEngine {
 
   def run(
       graph: Graph[Int,String],
-      nfa: NFA
+      nfa: NFA,
+      maxIter:Int
   ): Graph[VertexState,String] = {
 
     MessageCounter.reset()
+    IterationMetrics.reset()
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0))
-        .toMap
+        .map(s => (s,0)).toMap
 
-    var g =
-      graph.mapVertices{ (_,_) =>
-        VertexState(
-          mutable.Map(startStates.toSeq:_*),
+    val initialGraph =
+      graph.mapVertices{(_,_) =>
+
+        val states =
           mutable.Map(startStates.toSeq:_*)
+
+        VertexState(
+          states.clone(),
+          states.clone()
         )
-      }.cache()
 
-    val initialMessage =
-      Message(mutable.Map())
+      }
 
-    val result =
-      Pregel(g, initialMessage, Config.maxIterations)(
+    val initialMsg =
+      mutable.Map[Int,Int]()
 
-        (id,attr,msg) => {
+    Pregel(initialGraph,initialMsg,maxIter)(
+
+      (vid,state,msg)=>{
+
+        if(msg.isEmpty) state
+        else{
+
+          IterationMetrics.active()
 
           val merged =
-            attr.states.clone()
+            state.states.clone()
 
-          msg.states.foreach{
-            case (s,d) =>
-              if(!merged.contains(s) || merged(s) > d)
-                merged(s) = d
+          msg.foreach{
+            case(k,v) =>
+
+              val prev =
+                merged.getOrElse(k,Int.MaxValue)
+
+              if(v < prev)
+                merged(k)=v
           }
 
           val delta =
-            DeltaPropagation.deltaDepth(
-              merged,
-              attr.states
-            )
+            mutable.Map[Int,Int]()
+
+          merged.foreach{
+            case(k,v)=> 
+              if(!state.states.contains(k))
+                delta(k)=v
+          }
 
           VertexState(merged,delta)
 
-        },
+        }
 
-        triplet => {
+      },
 
-          val frontier =
-            if(triplet.srcAttr.frontier.nonEmpty)
-              triplet.srcAttr.frontier
-            else
-              triplet.srcAttr.states
+      triplet=>{
 
-          if(frontier.isEmpty)
-            Iterator.empty
-          else {
+        val frontier =
+          triplet.srcAttr.frontier
 
-            val next =
-              frontier.flatMap{
+        if(frontier.isEmpty)
+          Iterator.empty
+        else{
 
-                case (s,d) =>
+          val next =
+            mutable.Map[Int,Int]()
 
-                  nfa.transitions
-                    .getOrElse(s,Set())
-                    .filter(_.label==triplet.attr)
-                    .flatMap{ t =>
+          frontier.foreach{
 
+            case(s,d)=>
+
+              nfa.transitions.get(s).foreach{
+
+                _.foreach{t=>
+
+                  if(t.label==triplet.attr){
+
+                    val depth=d+1
+
+                    val closure=
                       nfa.epsilonClosure(Set(t.next))
-                        .map(ns => (ns,d+1))
 
+                    closure.foreach{ns=>
+
+                      val prev=
+                        next.getOrElse(ns,Int.MaxValue)
+
+                      if(depth<prev)
+                        next(ns)=depth
                     }
+
+                  }
+
+                }
 
               }
 
-            if(next.nonEmpty){
-
-              MessageCounter.increment()
-
-              Iterator(
-                triplet.dstId ->
-                Message(mutable.Map(next.toSeq:_*))
-              )
-
-            } else Iterator.empty
-
           }
 
-        },
+          if(next.nonEmpty){
 
-        (a,b) => {
+            MessageCounter.increment()
+            IterationMetrics.message()
 
-          b.states.foreach{
-            case (k,v) =>
-              if(!a.states.contains(k) || a.states(k)>v)
-                a.states(k)=v
-          }
+            Iterator(triplet.dstId->next)
 
-          a
+          } else Iterator.empty
 
         }
 
-      )
+      },
 
-    result
+      (a,b)=>{
+
+        val result=
+          a.clone()
+
+        b.foreach{
+          case(k,v)=>
+
+            val prev=
+              result.getOrElse(k,Int.MaxValue)
+
+            if(v<prev)
+              result(k)=v
+        }
+
+        result
+
+      }
+
+    )
 
   }
 
