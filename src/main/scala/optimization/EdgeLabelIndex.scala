@@ -7,7 +7,7 @@ object EdgeLabelIndex {
 
   def build(
       graph: Graph[Int,String]
-  ): Map[String, RDD[(VertexId,VertexId)]] = {
+  ): Map[String,RDD[(VertexId,VertexId)]] = {
 
     val labels =
       graph.edges
@@ -15,12 +15,13 @@ object EdgeLabelIndex {
         .distinct()
         .collect()
 
-    labels.map { label =>
+    labels.map{ label =>
 
       val edges =
         graph.edges
           .filter(_.attr == label)
-          .map(e => (e.srcId, e.dstId))
+          .map(e => (e.srcId,e.dstId))
+          .cache()
 
       label -> edges
 

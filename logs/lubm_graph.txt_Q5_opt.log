@@ -4,49 +4,61 @@ Query   : Q5
 Mode    : labeled
 Engine  : optimized
 ================================
-RPQ: (be)+
+RPQ: ((b|e)+d)+
 === AST ===
 Plus
   Concat
-    Label(b)
-    Label(e)
+    Plus
+      Union
+        Label(b)
+        Label(e)
+    Label(d)
 === NFA ===
 Start state: 0
-Final states: 3
+Final states: 7
 Transitions:
-0 --b--> 1
-2 --e--> 3
-1 --ε--> 2
-3 --ε--> 0
+0 --ε--> 2
+0 --ε--> 4
+5 --ε--> 1
+1 --ε--> 0
+1 --ε--> 6
+6 --d--> 7
+2 --b--> 3
+7 --ε--> 0
+3 --ε--> 1
+4 --e--> 5
 ================
 
 ========= Experiment Result =========
 Vertices: 207426
 Edges: 586016
-Match vertices: 20046
+Match vertices: 19912
 Iterations: 4
-Messages: 445597
-Execution Time(ms): 12914
+Messages: 543185
+Execution Time(ms): 17659
 Max depth: 2
-Avg depth: 0.41821546333496856
+Avg depth: 0.23177302866092164
 
 ===== Iteration Metrics =====
 iter messages activeVertices
-1 421100 0
-2 0 13294
-3 24357 33920
-4 0 3384
+1 523225 0
+2 0 15560
+3 19912 31699
+4 0 0
 
 ===== Frontier Statistics =====
 iter frontier_size
 
 ========= Distributed Metrics =========
-Path count: 322078
+Path count: 784099
 Longest path: 2
-Average path length: 0.41821546333496856
+Average path length: 0.23177302866092164
 
-Avg states per vertex: 1.5527368796582879
-Max states per vertex: 4
+Avg states per vertex: 3.7801384590167095
+Max states per vertex: 7
 
 ===== Depth Histogram =====
 depth count
+0 195372
+1 195367
+2 19481

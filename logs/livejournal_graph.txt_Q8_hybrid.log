@@ -1,0 +1,66 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal_graph.txt
+Query   : Q8
+Mode    : unlabeled
+Engine  : hybrid
+================================
+RPQ: (b|c|a)+c
+=== AST ===
+Concat
+  Plus
+    Union
+      Union
+        Label(b)
+        Label(c)
+      Label(a)
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 11
+Transitions:
+0 --ε--> 2
+0 --ε--> 8
+5 --ε--> 3
+10 --c--> 11
+1 --ε--> 0
+1 --ε--> 10
+6 --c--> 7
+9 --ε--> 1
+2 --ε--> 4
+2 --ε--> 6
+7 --ε--> 3
+3 --ε--> 1
+8 --a--> 9
+4 --b--> 5
+================
+
+========= Experiment Result =========
+Vertices: 493681
+Edges: 1000000
+Match vertices: 0
+Iterations: 2
+Messages: 600012
+Execution Time(ms): 29047
+Max depth: 1
+Avg depth: 0.35648251825368416
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 599997 0
+2 0 45638
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 3835801
+Longest path: 1
+Average path length: 0.35648251825368416
+
+Avg states per vertex: 7.769796690575493
+Max states per vertex: 10
+
+===== Depth Histogram =====
+depth count
+0 1685549
+1 1340376

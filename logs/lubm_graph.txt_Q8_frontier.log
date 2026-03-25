@@ -4,74 +4,72 @@ Query   : Q8
 Mode    : labeled
 Engine  : frontier
 ================================
-RPQ: (be|b|ba)+
+RPQ: (b|e|a|d)+c
 === AST ===
-Plus
-  Union
+Concat
+  Plus
     Union
-      Concat
-        Label(b)
-        Label(e)
-      Label(b)
-    Concat
-      Label(b)
-      Label(a)
+      Union
+        Union
+          Label(b)
+          Label(e)
+        Label(a)
+      Label(d)
+  Label(c)
 === NFA ===
 Start state: 0
-Final states: 1
+Final states: 15
 Transitions:
 0 --ε--> 2
-0 --ε--> 10
-5 --ε--> 6
-10 --b--> 11
+0 --ε--> 12
+5 --ε--> 3
+10 --a--> 11
+14 --c--> 15
 1 --ε--> 0
-6 --e--> 7
-9 --ε--> 3
+1 --ε--> 14
+6 --b--> 7
+9 --ε--> 5
 13 --ε--> 1
 2 --ε--> 4
-2 --ε--> 8
-12 --a--> 13
-7 --ε--> 3
+2 --ε--> 10
+12 --d--> 13
+7 --ε--> 5
 3 --ε--> 1
-11 --ε--> 12
-8 --b--> 9
-4 --b--> 5
+11 --ε--> 3
+8 --e--> 9
+4 --ε--> 6
+4 --ε--> 8
 ================
 
 ========= Experiment Result =========
 Vertices: 207426
 Edges: 586016
-Match vertices: 47410
-Iterations: 4
-Messages: 445597
-Execution Time(ms): 18553
-Max depth: 2
-Avg depth: 0.26765434339375055
+Match vertices: 0
+Iterations: 2
+Messages: 583189
+Execution Time(ms): 25178
+Max depth: 1
+Avg depth: 0.15339880774684678
 
 ===== Iteration Metrics =====
 iter messages activeVertices
-1 421232 0
-2 0 11255
-3 24357 35972
-4 0 3890
+1 583168 0
+2 0 10911
 
 ===== Frontier Statistics =====
 iter frontier_size
 1 0
-2 11255
-3 35993
-4 3890
+2 10913
 
 ========= Distributed Metrics =========
-Path count: 1388511
-Longest path: 2
-Average path length: 0.26765434339375055
+Path count: 1715072
+Longest path: 1
+Average path length: 0.15339880774684678
 
-Avg states per vertex: 6.6940065372711235
+Avg states per vertex: 8.268355943806466
 Max states per vertex: 13
 
 ===== Depth Histogram =====
 depth count
-0 333788
-1 466883
-2 20251
+0 320763
+1 256121

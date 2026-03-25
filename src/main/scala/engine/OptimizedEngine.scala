@@ -7,7 +7,7 @@ import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
-import metrics.DepthStatistics
+import metrics.DepthHistogram
 
 object OptimizedEngine {
 
@@ -19,6 +19,7 @@ object OptimizedEngine {
 
     MessageCounter.reset()
     IterationMetrics.reset()
+    DepthHistogram.reset()
 
     var iterRecorded = false
 
@@ -40,10 +41,7 @@ object OptimizedEngine {
         val states =
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(
-          states.clone(),
-          states.clone()
-        )
+        VertexState(states.clone(),states.clone())
 
       }
 
@@ -59,7 +57,7 @@ object OptimizedEngine {
 
           if(!iterRecorded){
             IterationMetrics.nextIteration()
-            iterRecorded = true
+            iterRecorded=true
           }
 
           IterationMetrics.active()
@@ -76,15 +74,9 @@ object OptimizedEngine {
               state.states
             )
 
-          val newState =
-            VertexState(
-              merged,
-              delta
-            )
+          merged.values.foreach(DepthHistogram.record)
 
-          DepthStatistics.record(newState)
-
-          newState
+          VertexState(merged,delta)
 
         }
 
@@ -99,7 +91,7 @@ object OptimizedEngine {
           Iterator.empty
         else{
 
-          iterRecorded = false
+          iterRecorded=false
 
           val matrix =
             bcMatrix.value
@@ -124,18 +116,18 @@ object OptimizedEngine {
 
                 nextStates.foreach{ns=>
 
-                  val depth = d+1
+                  val depth=d+1
 
                   val closure =
                     nfa.epsilonClosure(Set(ns))
 
                   closure.foreach{c=>
 
-                    val prev =
+                    val prev=
                       next.getOrElse(c,Int.MaxValue)
 
-                    if(depth < prev)
-                      next(c) = depth
+                    if(depth<prev)
+                      next(c)=depth
 
                   }
 
@@ -174,11 +166,11 @@ object OptimizedEngine {
         b.foreach{
           case(k,v)=>
 
-            val prev =
+            val prev=
               result.getOrElse(k,Int.MaxValue)
 
-            if(v < prev)
-              result(k) = v
+            if(v<prev)
+              result(k)=v
         }
 
         result
