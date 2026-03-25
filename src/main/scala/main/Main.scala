@@ -16,6 +16,8 @@ import metrics.IterationMetrics
 import metrics.DistributedStatistics
 import metrics.FrontierStatistics
 import config.Config
+import metrics.DepthHistogram
+import engine.LabelIndexEngine
 
 object Main {
 
@@ -35,12 +37,24 @@ object Main {
       SparkSession.builder()
         .appName("RPQ Engine")
         .master("local[4]")
+
+        // 提高内存
+        .config("spark.driver.memory","3g")
+        .config("spark.executor.memory","3g")
+
+        // 计算配置
         .config("spark.default.parallelism","4")
         .config("spark.sql.shuffle.partitions","4")
-        .config("spark.serializer","org.apache.spark.serializer.KryoSerializer")
-        .getOrCreate()
 
-    val maxIter = Config.maxIterations
+        // Spark 内存分配
+        .config("spark.storage.memoryFraction","0.5")
+        .config("spark.shuffle.memoryFraction","0.3")
+
+        // 序列化
+        .config("spark.serializer","org.apache.spark.serializer.KryoSerializer")
+
+        .getOrCreate()
+        val maxIter = Config.maxIterations
 
     println("================================")
     println(s"Dataset : $dataset")
@@ -94,12 +108,18 @@ object Main {
       case "hybrid" =>
         HybridEngine.run(graph, nfa, maxIter)
 
+      case "labelindex" =>
+        LabelIndexEngine.run(graph,nfa,maxIter)
+
       case _ =>
         NaiveStateEngine.run(graph, nfa, maxIter)
     }
 
-    /** 实验日志 */
+    /** 强制触发计算，防止 lineage 爆炸 */
+    result.cache()
+    result.vertices.count()
 
+    /** 实验日志 */
     ExperimentLogger.log(
       dataset,
       mode,
@@ -138,6 +158,8 @@ object Main {
     println()
     println("Avg states per vertex: " + avgStates)
     println("Max states per vertex: " + stat.maxStates)
+
+    DepthHistogram.print()
 
     spark.stop()
 

@@ -7,6 +7,7 @@ import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
 import metrics.FrontierStatistics
+import metrics.DepthHistogram
 
 object NaiveStateEngine {
 
@@ -19,6 +20,7 @@ object NaiveStateEngine {
     MessageCounter.reset()
     IterationMetrics.reset()
     FrontierStatistics.reset()
+    DepthHistogram.reset()
 
     var iterRecorded = false
 
@@ -65,6 +67,8 @@ object NaiveStateEngine {
 
               if(v < prev)
                 merged(k)=v
+
+              DepthHistogram.record(v)
           }
 
           val delta =

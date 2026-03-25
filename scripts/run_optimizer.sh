@@ -5,8 +5,8 @@ JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
 
 datasets=(
 ~/graph-data/datasets/lubm_graph.txt
-~/graph-data/datasets/livejournal.txt
-~/graph-data/com-orkut.ungraph.txt
+#~/graph-data/datasets/livejournal.txt
+#~/graph-data/com-orkut.ungraph.txt
 )
 
 queries=(Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8)
@@ -76,6 +76,17 @@ do
       $JAR \
       $dataset $mode hybrid $query true true true \
       > logs/${name}_${query}_hybrid.log
+
+        $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode labelindex $query true true true \
+      > logs/${name}_${query}_labelindex.log
 
   done
 done

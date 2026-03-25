@@ -8,6 +8,7 @@ import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
 import metrics.FrontierStatistics
+import metrics.DepthHistogram
 
 object FrontierEngine {
 
@@ -20,6 +21,7 @@ object FrontierEngine {
     MessageCounter.reset()
     IterationMetrics.reset()
     FrontierStatistics.reset()
+    DepthHistogram.reset()
 
     var iterRecorded = false
 
@@ -65,6 +67,10 @@ object FrontierEngine {
             DeltaPropagation.deltaDepthAllowDeeper(
               merged,state.states
             )
+
+          merged.values.foreach(
+            DepthHistogram.record
+          )
 
           VertexState(merged,delta)
 
