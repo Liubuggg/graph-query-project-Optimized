@@ -9,16 +9,15 @@ object DepthStatistics {
   private var count: Long = 0
 
   def reset(): Unit = {
-
     maxDepth = 0
     totalDepth = 0
     count = 0
-
   }
 
-  def record(vs: VertexState): Unit = {
+  // 只统计 frontier
+  def recordFrontier(vs: VertexState): Unit = {
 
-    vs.states.foreach {
+    vs.frontier.foreach {
 
       case (_,depth) =>
 

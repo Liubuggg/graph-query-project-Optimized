@@ -4,6 +4,7 @@ import automaton.NFA
 import model.VertexState
 import optimization._
 import org.apache.spark.graphx._
+import org.apache.spark.rdd.RDD
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
@@ -24,9 +25,6 @@ object LabelIndexEngine {
 
     val matrix =
       TransitionMatrix.build(nfa)
-
-    val bcMatrix =
-      sc.broadcast(matrix)
 
     val labelIndex =
       EdgeLabelIndex.build(graph)
@@ -93,7 +91,7 @@ object LabelIndexEngine {
 
                           nextStates.foreach{ns=>
 
-                            val depth = d+1
+                            val depth = d + 1
 
                             val closure =
                               nfa.epsilonClosure(Set(ns))
@@ -115,7 +113,6 @@ object LabelIndexEngine {
                       if(next.nonEmpty){
 
                         MessageCounter.increment()
-                        IterationMetrics.message()
 
                         Iterator(dst -> next)
 
@@ -157,7 +154,15 @@ object LabelIndexEngine {
 
             result
 
-        }
+        }.cache()
+
+      // ---------- Early Stop ----------
+      if(msgRDD.isEmpty()){
+        println("Converged at iteration " + iter)
+        return stateGraph
+      }
+
+      IterationMetrics.message()
 
       val newVertices =
         stateGraph.vertices.leftJoin(msgRDD){
@@ -187,7 +192,7 @@ object LabelIndexEngine {
                 val newState =
                   VertexState(merged,delta)
 
-                DepthStatistics.record(newState)
+                DepthStatistics.recordFrontier(newState)
 
                 newState
 

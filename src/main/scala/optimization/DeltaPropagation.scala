@@ -17,9 +17,10 @@ object DeltaPropagation {
       case (k,v) =>
 
         val prev =
-          oldState.getOrElse(k,Int.MaxValue)
+          oldState.getOrElse(k,-1)
 
-        if(v < prev)
+        // 允许更深路径传播
+        if(prev == -1 || v != prev)
           delta(k) = v
 
     }

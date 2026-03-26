@@ -4,9 +4,10 @@ SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
 
 datasets=(
-~/graph-data/datasets/livejournal_graph.txt
+#~/graph-data/datasets/livejournal_graph.txt
 #~/graph-data/datasets/lubm_graph.txt
-#~/graph-data/com-orkut.ungraph.txt
+#~/graph-data/datasets/patents_graph.txt
+~/graph-data/datasets/test.txt
 )
 
 queries=(Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8)
@@ -16,12 +17,9 @@ mkdir -p logs
 for dataset in "${datasets[@]}"
 do
   name=$(basename "$dataset")
+  
+  mode="labeled"
 
-  if [[ "$name" == "lubm_graph.txt" ]]; then
-      mode="labeled"
-  else
-      mode="unlabeled"
-  fi
 
   for query in "${queries[@]}"
   do

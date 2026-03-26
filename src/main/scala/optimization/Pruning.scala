@@ -4,25 +4,30 @@ import scala.collection.mutable
 
 object Pruning {
 
-  /**
-   * Remove states that are not better than existing
-   */
   def pruneDepth(
-      newStates: mutable.Map[Int,Int],
-      existing: mutable.Map[Int,Int]
+      next: mutable.Map[Int,Int],
+      old: mutable.Map[Int,Int]
   ): mutable.Map[Int,Int] = {
 
-    val result = mutable.Map[Int,Int]()
+    val result =
+      mutable.Map[Int,Int]()
 
-    newStates.foreach{ case (s,d) =>
+    next.foreach{
 
-      if(!existing.contains(s) || existing(s) > d){
-        result(s) = d
-      }
+      case(state,depth)=>
+
+        val prev =
+          old.getOrElse(state,-1)
+
+        // 只有更深才传播
+        if(depth > prev){
+          result(state)=depth
+        }
 
     }
 
     result
+
   }
 
 }
