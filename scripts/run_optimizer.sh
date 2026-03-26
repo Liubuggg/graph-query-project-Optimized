@@ -27,21 +27,6 @@ do
     echo "================================"
     echo "Dataset: $name | Query: $query"
     echo "================================"
-
-
-    echo "================================"
-    echo "optimized begin"
-    echo "================================"
-    $SPARK \
-      --class main.Main \
-      --master local[4] \
-      --driver-memory 3G \
-      --executor-memory 3G \
-      --conf spark.executor.memoryOverhead=512M \
-      --conf spark.ui.showConsoleProgress=false \
-      $JAR \
-      $dataset $mode optimized $query true true true \
-      > logs/${name}_${query}_opt.log
     
 
     echo "================================"
@@ -71,6 +56,22 @@ do
       $JAR \
       $dataset $mode naive $query false false false \
       > logs/${name}_${query}_naive.log
+
+
+
+    echo "================================"
+    echo "optimized begin"
+    echo "================================"
+    $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode optimized $query true true true \
+      > logs/${name}_${query}_opt.log
 
 
     echo "================================"

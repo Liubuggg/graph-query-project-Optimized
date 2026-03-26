@@ -26,6 +26,7 @@ object QueryMapper {
       //case "Q7" => "(bc|ba|ca)+"
       //case "Q8" => "(b|c|a)+c"
 
+      //patents_graph.txt
       case "Q1" => "(c)+"
       case "Q2" => "(c)(c)(c)+"
       case "Q3" => "(c)*"

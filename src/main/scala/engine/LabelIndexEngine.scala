@@ -4,11 +4,10 @@ import automaton.NFA
 import model.VertexState
 import optimization._
 import org.apache.spark.graphx._
-import org.apache.spark.rdd.RDD
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
-import metrics.DepthStatistics
+import metrics.DepthHistogram
 
 object LabelIndexEngine {
 
@@ -20,20 +19,50 @@ object LabelIndexEngine {
 
     MessageCounter.reset()
     IterationMetrics.reset()
+    DepthHistogram.reset()
+
+    var iterRecorded = false
 
     val sc = graph.vertices.sparkContext
+
+    /*
+    ===============================
+    LabelIndex
+    ===============================
+     */
+
+    val labelIndex =
+      graph.edges
+        .map(e => (e.attr,(e.srcId,e.dstId)))
+        .groupByKey()
+        .collectAsMap()
+
+    val bcLabelIndex =
+      sc.broadcast(labelIndex)
+
+    /*
+    ===============================
+    NFA transition
+    ===============================
+     */
 
     val matrix =
       TransitionMatrix.build(nfa)
 
-    val labelIndex =
-      EdgeLabelIndex.build(graph)
+    val bcMatrix =
+      sc.broadcast(matrix)
+
+    /*
+    ===============================
+    initial states
+    ===============================
+     */
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
         .map(s => (s,0)).toMap
 
-    var stateGraph =
+    val initialGraph =
       graph.mapVertices{(_,_) =>
 
         val states =
@@ -43,171 +72,162 @@ object LabelIndexEngine {
 
       }
 
-    for(iter <- 1 to maxIter){
+    val initialMsg =
+      mutable.Map[Int,Int]()
 
-      IterationMetrics.nextIteration()
+    /*
+    ===============================
+    Pregel
+    ===============================
+     */
 
-      val stateRDD =
-        stateGraph.vertices
+    Pregel(initialGraph,initialMsg,maxIter)(
 
-      val messageRDDs =
+      /*
+      vprog
+       */
 
-        labelIndex.flatMap{
+      (vid,state,msg)=>{
 
-          case(label,edgesRDD)=>
+        if(msg.isEmpty) state
+        else{
 
-            val labelId =
-              matrix.labelMap.getOrElse(label,-1)
+          if(!iterRecorded){
+            IterationMetrics.nextIteration()
+            iterRecorded=true
+          }
 
-            if(labelId == -1)
-              None
-            else{
+          IterationMetrics.active()
 
-              val joined =
-                edgesRDD.join(stateRDD)
+          val merged =
+            StateCompression.mergeDepth(
+              state.states,
+              msg
+            )
 
-              Some(
+          val delta =
+            DeltaPropagation.deltaDepthAllowDeeper(
+              merged,
+              state.states
+            )
 
-                joined.flatMap{
+          merged.values.foreach(DepthHistogram.record)
 
-                  case(src,(dst,srcState))=>
+          VertexState(merged,delta)
 
-                    val frontier =
-                      srcState.frontier
+        }
 
-                    if(frontier.isEmpty)
-                      Iterator.empty
-                    else{
+      },
 
-                      val next =
-                        mutable.Map[Int,Int]()
+      /*
+      sendMsg
+       */
 
-                      frontier.foreach{
+      triplet=>{
 
-                        case(s,d)=>
+        val frontier =
+          triplet.srcAttr.frontier
 
-                          val nextStates =
-                            matrix.table(s)(labelId)
+        if(frontier.isEmpty)
+          Iterator.empty
+        else{
 
-                          nextStates.foreach{ns=>
+          iterRecorded=false
 
-                            val depth = d + 1
+          val matrix =
+            bcMatrix.value
 
-                            val closure =
-                              nfa.epsilonClosure(Set(ns))
+          val labelId =
+            matrix.labelMap
+              .getOrElse(triplet.attr,-1)
 
-                            closure.foreach{c=>
+          if(labelId == -1)
+            Iterator.empty
+          else{
 
-                              val prev =
-                                next.getOrElse(c,Int.MaxValue)
+            val next =
+              mutable.Map[Int,Int]()
 
-                              if(depth < prev)
-                                next(c) = depth
+            frontier.foreach{
 
-                            }
+              case(s,d)=>
 
-                          }
+                val nextStates =
+                  matrix.table(s)(labelId)
 
-                      }
+                nextStates.foreach{ns=>
 
-                      if(next.nonEmpty){
+                  val depth = d+1
 
-                        MessageCounter.increment()
+                  val closure =
+                    nfa.epsilonClosure(Set(ns))
 
-                        Iterator(dst -> next)
+                  closure.foreach{c=>
 
-                      } else Iterator.empty
+                    val prev =
+                      next.getOrElse(c,Int.MaxValue)
 
-                    }
+                    if(depth < prev)
+                      next(c)=depth
+
+                  }
 
                 }
 
+            }
+
+            val pruned =
+              Pruning.pruneDepth(
+                next,
+                triplet.dstAttr.states
               )
 
-            }
+            if(pruned.nonEmpty){
+
+              MessageCounter.increment()
+              IterationMetrics.message()
+
+              Iterator(
+                triplet.dstId -> mutable.Map(pruned.toSeq:_*)
+              )
+
+            } else Iterator.empty
+
+          }
 
         }
 
-      if(messageRDDs.isEmpty)
-        return stateGraph
+      },
 
-      val messages =
-        messageRDDs.reduce(_ union _)
+      /*
+      mergeMsg
+       */
 
-      val msgRDD =
-        messages.reduceByKey{
+      (a,b)=>{
 
-          (a,b)=>
+        val result =
+          mutable.Map[Int,Int]()
 
-            val result =
-              a.clone()
+        a.foreach{
+          case(k,v)=> result(k)=v
+        }
 
-            b.foreach{
-              case(k,v)=>
+        b.foreach{
+          case(k,v)=>
 
-                val prev =
-                  result.getOrElse(k,Int.MaxValue)
+            val prev =
+              result.getOrElse(k,Int.MaxValue)
 
-                if(v < prev)
-                  result(k) = v
-            }
+            if(v < prev)
+              result(k)=v
 
-            result
+        }
 
-        }.cache()
+        result
 
-      // ---------- Early Stop ----------
-      if(msgRDD.isEmpty()){
-        println("Converged at iteration " + iter)
-        return stateGraph
       }
 
-      IterationMetrics.message()
-
-      val newVertices =
-        stateGraph.vertices.leftJoin(msgRDD){
-
-          (vid,state,msg)=>
-
-            msg match{
-
-              case None => state
-
-              case Some(m)=>{
-
-                IterationMetrics.active()
-
-                val merged =
-                  StateCompression.mergeDepth(
-                    state.states,
-                    m
-                  )
-
-                val delta =
-                  DeltaPropagation.deltaDepthAllowDeeper(
-                    merged,
-                    state.states
-                  )
-
-                val newState =
-                  VertexState(merged,delta)
-
-                DepthStatistics.recordFrontier(newState)
-
-                newState
-
-              }
-
-            }
-
-        }
-
-      stateGraph =
-        Graph(newVertices,graph.edges)
-
-    }
-
-    stateGraph
+    )
 
   }
 

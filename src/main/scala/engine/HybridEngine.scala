@@ -6,7 +6,6 @@ import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
-import metrics.DepthStatistics
 import metrics.DepthHistogram
 
 object HybridEngine {

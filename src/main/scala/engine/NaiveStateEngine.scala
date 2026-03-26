@@ -2,11 +2,11 @@ package engine
 
 import automaton.NFA
 import model.VertexState
+import optimization._
 import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
-import metrics.FrontierStatistics
 import metrics.DepthHistogram
 
 object NaiveStateEngine {
@@ -19,7 +19,6 @@ object NaiveStateEngine {
 
     MessageCounter.reset()
     IterationMetrics.reset()
-    FrontierStatistics.reset()
     DepthHistogram.reset()
 
     var iterRecorded = false
@@ -34,7 +33,8 @@ object NaiveStateEngine {
         val states =
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(states.clone(), states.clone())
+        VertexState(states.clone(),states.clone())
+
       }
 
     val initialMsg =
@@ -49,36 +49,26 @@ object NaiveStateEngine {
 
           if(!iterRecorded){
             IterationMetrics.nextIteration()
-            FrontierStatistics.nextIteration()
-            iterRecorded = true
+            iterRecorded=true
           }
 
           IterationMetrics.active()
-          FrontierStatistics.record()
 
           val merged =
-            state.states.clone()
-
-          msg.foreach{
-            case(k,v)=>
-
-              val prev =
-                merged.getOrElse(k,Int.MaxValue)
-
-              if(v < prev)
-                merged(k)=v
-
-              DepthHistogram.record(v)
-          }
+            StateCompression.mergeDepth(
+              state.states,
+              msg
+            )
 
           val delta =
-            mutable.Map[Int,Int]()
+            DeltaPropagation.deltaDepthAllowDeeper(
+              merged,
+              state.states
+            )
 
-          merged.foreach{
-            case(k,v)=>
-              if(!state.states.contains(k))
-                delta(k)=v
-          }
+          merged.values.foreach(
+            DepthHistogram.record
+          )
 
           VertexState(merged,delta)
 
@@ -88,19 +78,19 @@ object NaiveStateEngine {
 
       triplet=>{
 
-        val frontier =
-          triplet.srcAttr.frontier
+        val states =
+          triplet.srcAttr.states
 
-        if(frontier.isEmpty)
+        if(states.isEmpty)
           Iterator.empty
         else{
 
-          iterRecorded = false
+          iterRecorded=false
 
           val next =
             mutable.Map[Int,Int]()
 
-          frontier.foreach{
+          states.foreach{
 
             case(s,d)=>
 
@@ -108,20 +98,21 @@ object NaiveStateEngine {
 
                 _.foreach{t=>
 
-                  if(t.label==triplet.attr){
+                  if(t.label == triplet.attr){
 
-                    val depth=d+1
+                    val depth = d + 1
 
-                    val closure=
+                    val closure =
                       nfa.epsilonClosure(Set(t.next))
 
                     closure.foreach{ns=>
 
-                      val prev=
+                      val prev =
                         next.getOrElse(ns,Int.MaxValue)
 
-                      if(depth<prev)
-                        next(ns)=depth
+                      if(depth < prev)
+                        next(ns) = depth
+
                     }
 
                   }
@@ -132,12 +123,20 @@ object NaiveStateEngine {
 
           }
 
-          if(next.nonEmpty){
+          val pruned =
+            Pruning.pruneDepth(
+              next,
+              triplet.dstAttr.states
+            )
+
+          if(pruned.nonEmpty){
 
             MessageCounter.increment()
             IterationMetrics.message()
 
-            Iterator(triplet.dstId->next)
+            Iterator(
+              triplet.dstId -> pruned
+            )
 
           } else Iterator.empty
 
@@ -147,16 +146,17 @@ object NaiveStateEngine {
 
       (a,b)=>{
 
-        val result=a.clone()
+        val result =
+          a.clone()
 
         b.foreach{
           case(k,v)=>
 
-            val prev=
+            val prev =
               result.getOrElse(k,Int.MaxValue)
 
-            if(v<prev)
-              result(k)=v
+            if(v < prev)
+              result(k) = v
         }
 
         result
