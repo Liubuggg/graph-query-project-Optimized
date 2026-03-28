@@ -2,7 +2,6 @@ package engine
 
 import automaton.NFA
 import model.VertexState
-import optimization._
 import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
@@ -42,6 +41,10 @@ object NaiveStateEngine {
 
     Pregel(initialGraph,initialMsg,maxIter)(
 
+      /*
+      vprog
+       */
+
       (vid,state,msg)=>{
 
         if(msg.isEmpty) state
@@ -55,26 +58,31 @@ object NaiveStateEngine {
           IterationMetrics.active()
 
           val merged =
-            StateCompression.mergeDepth(
-              state.states,
-              msg
-            )
+            state.states.clone()
 
-          val delta =
-            DeltaPropagation.deltaDepthAllowDeeper(
-              merged,
-              state.states
-            )
+          msg.foreach{
+            case(s,d)=>
+
+              val prev =
+                merged.getOrElse(s,-1)
+
+              if(d > prev)
+                merged(s)=d
+          }
 
           merged.values.foreach(
             DepthHistogram.record
           )
 
-          VertexState(merged,delta)
+          VertexState(merged,merged.clone())
 
         }
 
       },
+
+      /*
+      sendMsg
+       */
 
       triplet=>{
 
@@ -108,9 +116,9 @@ object NaiveStateEngine {
                     closure.foreach{ns=>
 
                       val prev =
-                        next.getOrElse(ns,Int.MaxValue)
+                        next.getOrElse(ns,-1)
 
-                      if(depth < prev)
+                      if(depth > prev)
                         next(ns) = depth
 
                     }
@@ -123,19 +131,13 @@ object NaiveStateEngine {
 
           }
 
-          val pruned =
-            Pruning.pruneDepth(
-              next,
-              triplet.dstAttr.states
-            )
-
-          if(pruned.nonEmpty){
+          if(next.nonEmpty){
 
             MessageCounter.increment()
             IterationMetrics.message()
 
             Iterator(
-              triplet.dstId -> pruned
+              triplet.dstId -> next
             )
 
           } else Iterator.empty
@@ -143,6 +145,10 @@ object NaiveStateEngine {
         }
 
       },
+
+      /*
+      mergeMsg
+       */
 
       (a,b)=>{
 
@@ -153,9 +159,9 @@ object NaiveStateEngine {
           case(k,v)=>
 
             val prev =
-              result.getOrElse(k,Int.MaxValue)
+              result.getOrElse(k,-1)
 
-            if(v < prev)
+            if(v > prev)
               result(k) = v
         }
 
