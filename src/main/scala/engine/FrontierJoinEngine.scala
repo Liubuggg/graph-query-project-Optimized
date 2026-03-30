@@ -3,6 +3,7 @@ package engine
 import automaton.NFA
 import model.VertexState
 import optimization._
+import optimization.StateControl
 import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
@@ -104,16 +105,20 @@ object FrontierEngine {
 
                     val depth=d+1
 
-                    val closure=
-                      nfa.epsilonClosure(Set(t.next))
+                    if(StateControl.allow(depth)){
 
-                    closure.foreach{ns=>
+                      val closure=
+                        nfa.epsilonClosure(Set(t.next))
 
-                      val prev=
-                        next.getOrElse(ns,Int.MaxValue)
+                      closure.foreach{ns=>
 
-                      if(depth<prev)
-                        next(ns)=depth
+                        val prev=
+                          next.getOrElse(ns,Int.MinValue)
+
+                        if(depth>prev)
+                          next(ns)=depth
+
+                      }
 
                     }
 
@@ -152,9 +157,9 @@ object FrontierEngine {
           case(k,v)=>
 
             val prev=
-              result.getOrElse(k,Int.MaxValue)
+              result.getOrElse(k,Int.MinValue)
 
-            if(v<prev)
+            if(v>prev)
               result(k)=v
         }
 

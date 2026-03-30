@@ -3,6 +3,7 @@ package engine
 import automaton.NFA
 import model.VertexState
 import optimization._
+import optimization.StateControl
 import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
@@ -83,10 +84,6 @@ object LabelIndexEngine {
 
     Pregel(initialGraph,initialMsg,maxIter)(
 
-      /*
-      vprog
-       */
-
       (vid,state,msg)=>{
 
         if(msg.isEmpty) state
@@ -118,10 +115,6 @@ object LabelIndexEngine {
         }
 
       },
-
-      /*
-      sendMsg
-       */
 
       triplet=>{
 
@@ -159,16 +152,20 @@ object LabelIndexEngine {
 
                   val depth = d+1
 
-                  val closure =
-                    nfa.epsilonClosure(Set(ns))
+                  if(StateControl.allow(depth)){
 
-                  closure.foreach{c=>
+                    val closure =
+                      nfa.epsilonClosure(Set(ns))
 
-                    val prev =
-                      next.getOrElse(c,Int.MaxValue)
+                    closure.foreach{c=>
 
-                    if(depth < prev)
-                      next(c)=depth
+                      val prev =
+                        next.getOrElse(c,Int.MinValue)
+
+                      if(depth > prev)
+                        next(c)=depth
+
+                    }
 
                   }
 
@@ -199,10 +196,6 @@ object LabelIndexEngine {
 
       },
 
-      /*
-      mergeMsg
-       */
-
       (a,b)=>{
 
         val result =
@@ -216,9 +209,9 @@ object LabelIndexEngine {
           case(k,v)=>
 
             val prev =
-              result.getOrElse(k,Int.MaxValue)
+              result.getOrElse(k,Int.MinValue)
 
-            if(v < prev)
+            if(v > prev)
               result(k)=v
 
         }

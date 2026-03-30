@@ -10,7 +10,7 @@ datasets=(
 ~/graph-data/datasets/test.txt
 )
 
-queries=(Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8)
+queries=(Q2 Q3 Q4 Q5 Q6 Q7 Q8)
 
 mkdir -p logs
 
@@ -39,6 +39,10 @@ do
       --executor-memory 3G \
       --conf spark.executor.memoryOverhead=512M \
       --conf spark.ui.showConsoleProgress=false \
+      --conf spark.executor.heartbeatInterval=60s \
+      --conf spark.network.timeout=300s \
+      --conf spark.default.parallelism=8 \
+      --conf spark.sql.shuffle.partitions=8 \
       $JAR \
       $dataset $mode naive $query false false false \
       > logs/${name}_${query}_naive.log

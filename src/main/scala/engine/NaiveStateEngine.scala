@@ -2,6 +2,7 @@ package engine
 
 import automaton.NFA
 import model.VertexState
+import optimization.StateControl
 import org.apache.spark.graphx._
 import scala.collection.mutable
 import utils.MessageCounter
@@ -28,22 +29,15 @@ object NaiveStateEngine {
 
     val initialGraph =
       graph.mapVertices{(_,_) =>
-
         val states =
           mutable.Map(startStates.toSeq:_*)
-
         VertexState(states.clone(),states.clone())
-
       }
 
     val initialMsg =
       mutable.Map[Int,Int]()
 
     Pregel(initialGraph,initialMsg,maxIter)(
-
-      /*
-      vprog
-       */
 
       (vid,state,msg)=>{
 
@@ -64,8 +58,9 @@ object NaiveStateEngine {
             case(s,d)=>
 
               val prev =
-                merged.getOrElse(s,-1)
+                merged.getOrElse(s,Int.MinValue)
 
+              /*** FIX: longest depth ***/
               if(d > prev)
                 merged(s)=d
           }
@@ -79,10 +74,6 @@ object NaiveStateEngine {
         }
 
       },
-
-      /*
-      sendMsg
-       */
 
       triplet=>{
 
@@ -110,16 +101,22 @@ object NaiveStateEngine {
 
                     val depth = d + 1
 
-                    val closure =
-                      nfa.epsilonClosure(Set(t.next))
+                    /*** FIX: MAX_DEPTH ***/
+                    if(StateControl.allow(depth)){
 
-                    closure.foreach{ns=>
+                      val closure =
+                        nfa.epsilonClosure(Set(t.next))
 
-                      val prev =
-                        next.getOrElse(ns,-1)
+                      closure.foreach{ns=>
 
-                      if(depth > prev)
-                        next(ns) = depth
+                        val prev =
+                          next.getOrElse(ns,Int.MinValue)
+
+                        /*** FIX: longest depth ***/
+                        if(depth > prev)
+                          next(ns) = depth
+
+                      }
 
                     }
 
@@ -146,10 +143,6 @@ object NaiveStateEngine {
 
       },
 
-      /*
-      mergeMsg
-       */
-
       (a,b)=>{
 
         val result =
@@ -159,8 +152,9 @@ object NaiveStateEngine {
           case(k,v)=>
 
             val prev =
-              result.getOrElse(k,-1)
+              result.getOrElse(k,Int.MinValue)
 
+            /*** FIX: longest depth ***/
             if(v > prev)
               result(k) = v
         }

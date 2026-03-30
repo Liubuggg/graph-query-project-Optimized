@@ -1,0 +1,152 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/test.txt
+Query   : Q3
+Mode    : labeled
+Engine  : naive
+================================
+RPQ: (c)*
+=== AST ===
+Star
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+2 --c--> 3
+0 --ε--> 2
+0 --ε--> 1
+3 --ε--> 2
+3 --ε--> 1
+================
+
+========= Experiment Result =========
+Vertices: 5
+Edges: 5
+Match vertices: 5
+Iterations: 100
+Messages: 255
+Execution Time(ms): 13915
+Max depth: 4
+Avg depth: 1.5789473684210527
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 5 0
+2 0 0
+3 5 3
+4 0 2
+5 5 2
+6 0 2
+7 5 2
+8 0 2
+9 5 2
+10 0 2
+11 5 2
+12 0 2
+13 5 2
+14 0 2
+15 5 2
+16 0 2
+17 5 2
+18 0 2
+19 5 2
+20 0 2
+21 5 2
+22 0 2
+23 5 2
+24 0 2
+25 5 2
+26 0 2
+27 5 2
+28 0 2
+29 5 2
+30 0 2
+31 5 2
+32 0 2
+33 5 2
+34 0 2
+35 5 2
+36 0 2
+37 5 2
+38 0 2
+39 5 2
+40 0 2
+41 5 2
+42 0 2
+43 5 2
+44 0 2
+45 5 2
+46 0 1
+47 5 3
+48 0 2
+49 5 2
+50 0 1
+51 5 3
+52 0 2
+53 5 2
+54 0 2
+55 5 2
+56 0 2
+57 5 2
+58 0 2
+59 4 2
+60 0 2
+61 5 2
+62 0 2
+63 5 2
+64 0 2
+65 4 2
+66 0 2
+67 5 2
+68 0 2
+69 4 2
+70 0 2
+71 5 2
+72 0 2
+73 5 2
+74 0 2
+75 5 2
+76 0 2
+77 5 2
+78 0 1
+79 5 3
+80 0 2
+81 5 2
+82 0 2
+83 5 2
+84 0 2
+85 5 2
+86 0 2
+87 5 2
+88 0 2
+89 4 2
+90 0 2
+91 5 2
+92 0 2
+93 5 2
+94 0 2
+95 5 2
+96 0 2
+97 5 2
+98 0 2
+99 4 2
+100 0 2
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 19
+Longest path: 4
+Average path length: 1.5789473684210527
+
+Avg states per vertex: 3.8
+Max states per vertex: 4
+
+===== Depth Histogram =====
+depth count
+0 199
+1 157
+2 153
+3 147
+4 141

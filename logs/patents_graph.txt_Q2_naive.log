@@ -1,0 +1,25 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/patents_graph.txt
+Query   : Q2
+Mode    : labeled
+Engine  : naive
+================================
+RPQ: (c)(c)(c)+
+=== AST ===
+Concat
+  Concat
+    Label(c)
+    Label(c)
+  Plus
+    Label(c)
+=== NFA ===
+Start state: 0
+Final states: 5
+Transitions:
+0 --c--> 1
+5 --ε--> 4
+1 --ε--> 2
+2 --c--> 3
+3 --ε--> 4
+4 --c--> 5
+================
