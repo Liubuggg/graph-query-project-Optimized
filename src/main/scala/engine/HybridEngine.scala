@@ -1,4 +1,5 @@
 package engine
+
 import automaton.NFA
 import model.VertexState
 import optimization._
@@ -10,6 +11,7 @@ import metrics.IterationMetrics
 import metrics.DepthHistogram
 
 object HybridEngine {
+
   def run(
       graph: Graph[Int,String],
       nfa: NFA,
@@ -20,21 +22,33 @@ object HybridEngine {
     IterationMetrics.reset()
     DepthHistogram.reset()
 
-    var iterRecorded = false
+    @transient var iterRecorded=false
+
+    val sc=graph.vertices.sparkContext
+
+    val matrix=
+      TransitionMatrix.build(nfa)
+
+    val epsilonCache =
+      EpsilonCache.build(nfa)
+
+    val bcMatrix=
+      sc.broadcast(matrix)
 
     val startStates =
-      nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0)).toMap
+      epsilonCache
+        .getOrElse(nfa.startState, Set(nfa.startState))
+        .map(s => (s,0))
+        .toMap
 
     val initialGraph =
       graph.mapVertices{(_,_) =>
-        val states =
+
+        val states=
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(
-          states.clone(),
-          states.clone()
-        )
+        VertexState(states.clone(),states.clone())
+
       }
 
     val initialMsg =
@@ -43,78 +57,82 @@ object HybridEngine {
     Pregel(initialGraph,initialMsg,maxIter)(
 
       (vid,state,msg)=>{
+
         if(msg.isEmpty) state
         else{
 
           if(!iterRecorded){
             IterationMetrics.nextIteration()
-            iterRecorded = true
+            iterRecorded=true
           }
 
           IterationMetrics.active()
 
           val merged =
             StateCompression.mergeDepth(
-              state.states,
-              msg
+              state.states,msg
             )
 
           val delta =
             DeltaPropagation.deltaDepthAllowDeeper(
-              merged,
-              state.states
+              merged,state.states
             )
 
-          val newState = VertexState(merged, delta)
-
-          newState.states.values.foreach(
+          delta.values.foreach(
             DepthHistogram.record
           )
 
-          newState
+          VertexState(merged,delta)
+
         }
+
       },
 
       triplet=>{
 
+        iterRecorded=false
+
         val frontier =
-          if(triplet.srcAttr.frontier.nonEmpty)
-            triplet.srcAttr.frontier
-          else
-            triplet.srcAttr.states
+          triplet.srcAttr.frontier
 
         if(frontier.isEmpty)
           Iterator.empty
         else{
 
-          iterRecorded = false
+          val matrix =
+            bcMatrix.value
 
-          val next =
-            mutable.Map[Int,Int]()
+          val labelId =
+            matrix.labelMap.getOrElse(triplet.attr,-1)
 
-          frontier.foreach{
-            case(s,d)=>
+          if(labelId== -1)
+            Iterator.empty
+          else{
 
-              nfa.transitions.get(s).foreach{
+            val next =
+              mutable.Map[Int,Int]()
 
-                _.foreach{t=>
+            frontier.foreach{
 
-                  if(t.label==triplet.attr){
+              case(s,d)=>
+
+                matrix.table(s)(labelId)
+                  .foreach{ns=>
 
                     val depth=d+1
 
                     if(StateControl.allow(depth)){
 
                       val closure =
-                        nfa.epsilonClosure(Set(t.next))
+                        epsilonCache.getOrElse(ns, Set(ns))
 
-                      closure.foreach{ns=>
+                      closure.foreach{c=>
 
-                        val prev =
-                          next.getOrElse(ns,Int.MinValue)
+                        val prev=
+                          next.getOrElse(c,Int.MinValue)
 
                         if(depth>prev)
-                          next(ns)=depth
+                          next(c)=depth
 
                       }
 
@@ -122,26 +140,26 @@ object HybridEngine {
 
                   }
 
-                }
+            }
 
-              }
+            val pruned =
+              Pruning.pruneDepth(
+                next,
+                triplet.dstAttr.states
+              )
+
+            if(pruned.nonEmpty){
+
+              MessageCounter.increment()
+              IterationMetrics.message()
+
+              Iterator(
+                triplet.dstId -> pruned
+              )
+
+            } else Iterator.empty
 
           }
-
-          val pruned =
-            Pruning.pruneDepth(
-              next,
-              triplet.dstAttr.states
-            )
-
-          if(pruned.nonEmpty){
-
-            MessageCounter.increment()
-            IterationMetrics.message()
-
-            Iterator(triplet.dstId -> pruned)
-
-          } else Iterator.empty
 
         }
 
@@ -149,12 +167,12 @@ object HybridEngine {
 
       (a,b)=>{
 
-        val result = a.clone()
+        val result=a.clone()
 
         b.foreach{
           case(k,v)=>
 
-            val prev =
+            val prev=
               result.getOrElse(k,Int.MinValue)
 
             if(v>prev)
@@ -166,5 +184,7 @@ object HybridEngine {
       }
 
     )
+
   }
+
 }

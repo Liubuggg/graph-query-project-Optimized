@@ -11,6 +11,8 @@ import metrics.DepthHistogram
 
 object NaiveStateEngine {
 
+  @transient private var iterRecorded = false
+
   def run(
       graph: Graph[Int,String],
       nfa: NFA,
@@ -21,32 +23,59 @@ object NaiveStateEngine {
     IterationMetrics.reset()
     DepthHistogram.reset()
 
-    var iterRecorded = false
-
+    /*
+     * ===============================
+     * start states
+     * ===============================
+     */
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0)).toMap
+        .map(s => (s,0))
+        .toMap
 
+    /*
+     * ===============================
+     * initialize graph vertex states
+     * ===============================
+     */
     val initialGraph =
-      graph.mapVertices{(_,_) =>
+      graph.mapVertices { (_,_) =>
+
         val states =
           mutable.Map(startStates.toSeq:_*)
-        VertexState(states.clone(),states.clone())
+
+        VertexState(
+          states.clone(),
+          states.clone()
+        )
+
       }
 
     val initialMsg =
       mutable.Map[Int,Int]()
 
-    Pregel(initialGraph,initialMsg,maxIter)(
+    /*
+     * ===============================
+     * Pregel iteration
+     * ===============================
+     */
 
-      (vid,state,msg)=>{
+    Pregel(initialGraph, initialMsg, maxIter)(
 
-        if(msg.isEmpty) state
-        else{
+      /*
+       * =================================
+       * Vertex Program
+       * =================================
+       */
+      (vid,state,msg) => {
+
+        if(msg.isEmpty) {
+          state
+        } else {
 
           if(!iterRecorded){
             IterationMetrics.nextIteration()
-            iterRecorded=true
+            iterRecorded = true
           }
 
           IterationMetrics.active()
@@ -54,28 +83,42 @@ object NaiveStateEngine {
           val merged =
             state.states.clone()
 
-          msg.foreach{
-            case(s,d)=>
+          var changed = false
+
+          msg.foreach {
+            case (s,d) =>
 
               val prev =
                 merged.getOrElse(s,Int.MinValue)
 
-              /*** FIX: longest depth ***/
-              if(d > prev)
-                merged(s)=d
+              if(d > prev){
+                merged(s) = d
+                DepthHistogram.record(d)   // ⭐ 只在新增时记录
+                changed = true
+              }
           }
 
-          merged.values.foreach(
-            DepthHistogram.record
-          )
-
-          VertexState(merged,merged.clone())
+          if(!changed){
+            state
+          } else {
+            VertexState(
+              merged,
+              merged.clone()
+            )
+          }
 
         }
 
       },
 
-      triplet=>{
+      /*
+       * =================================
+       * Send Message
+       * =================================
+       */
+      triplet => {
+
+        iterRecorded = false
 
         val states =
           triplet.srcAttr.states
@@ -84,37 +127,37 @@ object NaiveStateEngine {
           Iterator.empty
         else{
 
-          iterRecorded=false
-
           val next =
             mutable.Map[Int,Int]()
 
-          states.foreach{
+          states.foreach {
 
-            case(s,d)=>
+            case (s,d) =>
 
-              nfa.transitions.get(s).foreach{
+              nfa.transitions.get(s) match {
 
-                _.foreach{t=>
+                case Some(transList) =>
 
-                  if(t.label == triplet.attr){
+                  transList.foreach { t =>
 
-                    val depth = d + 1
+                    if(t.label == triplet.attr){
 
-                    /*** FIX: MAX_DEPTH ***/
-                    if(StateControl.allow(depth)){
+                      val depth = d + 1
 
-                      val closure =
-                        nfa.epsilonClosure(Set(t.next))
+                      if(StateControl.allow(depth)){
 
-                      closure.foreach{ns=>
+                        val closure =
+                          nfa.epsilonClosure(Set(t.next))
 
-                        val prev =
-                          next.getOrElse(ns,Int.MinValue)
+                        closure.foreach { ns =>
 
-                        /*** FIX: longest depth ***/
-                        if(depth > prev)
-                          next(ns) = depth
+                          val prev =
+                            next.getOrElse(ns,Int.MinValue)
+
+                          if(depth > prev)
+                            next(ns) = depth
+
+                        }
 
                       }
 
@@ -122,7 +165,7 @@ object NaiveStateEngine {
 
                   }
 
-                }
+                case None =>
 
               }
 
@@ -137,24 +180,30 @@ object NaiveStateEngine {
               triplet.dstId -> next
             )
 
-          } else Iterator.empty
+          } else {
+            Iterator.empty
+          }
 
         }
 
       },
 
-      (a,b)=>{
+      /*
+       * =================================
+       * Merge Messages
+       * =================================
+       */
+      (a,b) => {
 
         val result =
           a.clone()
 
-        b.foreach{
-          case(k,v)=>
+        b.foreach {
+          case (k,v) =>
 
             val prev =
               result.getOrElse(k,Int.MinValue)
 
-            /*** FIX: longest depth ***/
             if(v > prev)
               result(k) = v
         }

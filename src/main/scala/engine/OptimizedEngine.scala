@@ -12,6 +12,8 @@ import metrics.DepthHistogram
 
 object OptimizedEngine {
 
+  @transient private var iterRecorded = false
+
   def run(
       graph: Graph[Int,String],
       nfa: NFA,
@@ -22,9 +24,13 @@ object OptimizedEngine {
     IterationMetrics.reset()
     DepthHistogram.reset()
 
-    var iterRecorded = false
-
     val sc = graph.vertices.sparkContext
+
+    /*
+    ===============================
+    TransitionMatrix
+    ===============================
+     */
 
     val matrix =
       TransitionMatrix.build(nfa)
@@ -32,9 +38,29 @@ object OptimizedEngine {
     val bcMatrix =
       sc.broadcast(matrix)
 
+    /*
+    ===============================
+    EpsilonCache
+    ===============================
+     */
+
+    val epsilonCache =
+      EpsilonCache.build(nfa)
+
+    val bcEpsilon =
+      sc.broadcast(epsilonCache)
+
+    /*
+    ===============================
+    initial states
+    ===============================
+     */
+
     val startStates =
-      nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0)).toMap
+      epsilonCache
+        .getOrElse(nfa.startState, Set(nfa.startState))
+        .map(s => (s,0))
+        .toMap
 
     val initialGraph =
       graph.mapVertices{(_,_) =>
@@ -75,7 +101,7 @@ object OptimizedEngine {
               state.states
             )
 
-          merged.values.foreach(DepthHistogram.record)
+          delta.values.foreach(DepthHistogram.record)
 
           VertexState(merged,delta)
 
@@ -122,7 +148,7 @@ object OptimizedEngine {
                   if(StateControl.allow(depth)){
 
                     val closure =
-                      nfa.epsilonClosure(Set(ns))
+                      bcEpsilon.value.getOrElse(ns,Set(ns))
 
                     closure.foreach{c=>
 

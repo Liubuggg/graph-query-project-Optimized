@@ -9,21 +9,23 @@ object EdgeLabelIndex {
       graph: Graph[Int,String]
   ): Map[String,RDD[(VertexId,VertexId)]] = {
 
+    val edges = graph.edges.cache()
+
     val labels =
-      graph.edges
+      edges
         .map(_.attr)
         .distinct()
         .collect()
 
     labels.map{ label =>
 
-      val edges =
-        graph.edges
+      val labelEdges =
+        edges
           .filter(_.attr == label)
           .map(e => (e.srcId,e.dstId))
           .cache()
 
-      label -> edges
+      label -> labelEdges
 
     }.toMap
 

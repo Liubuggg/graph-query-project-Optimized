@@ -12,6 +12,8 @@ import metrics.DepthHistogram
 
 object LabelIndexEngine {
 
+  @transient private var iterRecorded = false
+
   def run(
       graph: Graph[Int,String],
       nfa: NFA,
@@ -22,24 +24,7 @@ object LabelIndexEngine {
     IterationMetrics.reset()
     DepthHistogram.reset()
 
-    var iterRecorded = false
-
     val sc = graph.vertices.sparkContext
-
-    /*
-    ===============================
-    LabelIndex
-    ===============================
-     */
-
-    val labelIndex =
-      graph.edges
-        .map(e => (e.attr,(e.srcId,e.dstId)))
-        .groupByKey()
-        .collectAsMap()
-
-    val bcLabelIndex =
-      sc.broadcast(labelIndex)
 
     /*
     ===============================
@@ -49,6 +34,9 @@ object LabelIndexEngine {
 
     val matrix =
       TransitionMatrix.build(nfa)
+
+    val epsilonCache =
+      EpsilonCache.build(nfa)
 
     val bcMatrix =
       sc.broadcast(matrix)
@@ -60,8 +48,10 @@ object LabelIndexEngine {
      */
 
     val startStates =
-      nfa.epsilonClosure(Set(nfa.startState))
-        .map(s => (s,0)).toMap
+      epsilonCache
+        .getOrElse(nfa.startState, Set(nfa.startState))
+        .map(s => (s,0))
+        .toMap
 
     val initialGraph =
       graph.mapVertices{(_,_) =>
@@ -108,7 +98,7 @@ object LabelIndexEngine {
               state.states
             )
 
-          merged.values.foreach(DepthHistogram.record)
+          delta.values.foreach(DepthHistogram.record)
 
           VertexState(merged,delta)
 
@@ -130,9 +120,12 @@ object LabelIndexEngine {
           val matrix =
             bcMatrix.value
 
+          val label =
+            triplet.attr
+
           val labelId =
             matrix.labelMap
-              .getOrElse(triplet.attr,-1)
+              .getOrElse(label,-1)
 
           if(labelId == -1)
             Iterator.empty
@@ -155,7 +148,7 @@ object LabelIndexEngine {
                   if(StateControl.allow(depth)){
 
                     val closure =
-                      nfa.epsilonClosure(Set(ns))
+                      epsilonCache.getOrElse(ns, Set(ns))
 
                     closure.foreach{c=>
 

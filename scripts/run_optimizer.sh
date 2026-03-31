@@ -10,7 +10,7 @@ datasets=(
 ~/graph-data/datasets/test.txt
 )
 
-queries=(Q2 Q3 Q4 Q5 Q6 Q7 Q8)
+queries=(Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8)
 
 mkdir -p logs
 
@@ -27,6 +27,21 @@ do
     echo "================================"
     echo "Dataset: $name | Query: $query"
     echo "================================"
+
+
+    echo "================================"
+    echo "frontier begin"
+    echo "================================"
+    $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode frontier $query true true true \
+      > logs/${name}_${query}_frontier.log
     
 
     echo "================================"
@@ -77,21 +92,6 @@ do
       $JAR \
       $dataset $mode optimized $query true true true \
       > logs/${name}_${query}_opt.log
-
-
-    echo "================================"
-    echo "frontier begin"
-    echo "================================"
-    $SPARK \
-      --class main.Main \
-      --master local[4] \
-      --driver-memory 3G \
-      --executor-memory 3G \
-      --conf spark.executor.memoryOverhead=512M \
-      --conf spark.ui.showConsoleProgress=false \
-      $JAR \
-      $dataset $mode frontier $query true true true \
-      > logs/${name}_${query}_frontier.log
 
 
     echo "================================"
