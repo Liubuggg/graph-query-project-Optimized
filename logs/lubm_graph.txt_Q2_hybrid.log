@@ -1,0 +1,57 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q2
+Mode    : labeled
+Engine  : hybrid
+================================
+RPQ: (b|e)+
+=== AST ===
+Plus
+  Union
+    Label(b)
+    Label(e)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --ε--> 2
+0 --ε--> 4
+5 --ε--> 1
+1 --ε--> 0
+2 --b--> 3
+3 --ε--> 1
+4 --e--> 5
+================
+
+========= Experiment Result =========
+Vertices: 207426
+Edges: 586016
+Match vertices: 47303
+Iterations: 4
+Messages: 587768
+Execution Time(ms): 17903
+Max depth: 2
+Avg depth: 0.4318829824629926
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 523253 0
+2 0 14884
+3 64492 32366
+4 0 6138
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 716884
+Longest path: 2
+Average path length: 0.4318829824629926
+
+Avg states per vertex: 3.4560951857529916
+Max states per vertex: 5
+
+===== Depth Histogram =====
+depth count
+1 228907
+2 72222

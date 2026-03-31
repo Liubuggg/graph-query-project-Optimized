@@ -10,7 +10,7 @@ object IterationMetrics {
   private val activeHistory =
     ArrayBuffer[Long]()
 
-  private val messageHistory =
+  val messageHistory =
     ArrayBuffer[Long]()
 
   def reset(): Unit = {

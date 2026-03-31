@@ -10,7 +10,7 @@ import scala.collection.mutable
 import utils.MessageCounter
 import metrics.IterationMetrics
 import metrics.DepthHistogram
-import metrics.FrontierStatistics   // ✅ 加上这个
+import metrics.FrontierStatistics
 
 object FrontierEngine {
 
@@ -23,7 +23,7 @@ object FrontierEngine {
     MessageCounter.reset()
     IterationMetrics.reset()
     DepthHistogram.reset()
-    FrontierStatistics.reset()   // ✅ 初始化
+    FrontierStatistics.reset()
 
     val sc = graph.vertices.sparkContext
 
@@ -108,7 +108,6 @@ object FrontierEngine {
     while(iter < maxIter && activeMessages > 0){
 
       IterationMetrics.nextIteration()
-      MessageCounter.reset()
 
       /*
        * ===============================
@@ -119,9 +118,7 @@ object FrontierEngine {
         graphState.vertices
           .filter(_._2.frontier.nonEmpty)
 
-      /*
-       * ✅ FrontierStatistics：逐点 record
-       */
+      // Frontier统计
       frontier.foreachPartition{ iter =>
         iter.foreach{ _ =>
           FrontierStatistics.record()
@@ -129,10 +126,6 @@ object FrontierEngine {
       }
 
       val frontierSize = frontier.count()
-
-      /*
-       * ✅ 每轮结束记录
-       */
       FrontierStatistics.nextIteration()
 
       if(frontierSize == 0){
@@ -200,8 +193,6 @@ object FrontierEngine {
                                   }
 
                                   if(next.nonEmpty){
-                                    MessageCounter.increment()
-                                    IterationMetrics.message()
                                     results += ((dstId,next))
                                   }
                                 }
@@ -213,6 +204,22 @@ object FrontierEngine {
 
               results
           }
+
+        /*
+         * ===============================
+         * ✅ 正确统计 message（Driver）
+         * ===============================
+         */
+        val messageCount = messages.count()
+
+        activeMessages = messageCount
+
+        var i = 0L
+        while(i < messageCount){
+          MessageCounter.increment()
+          IterationMetrics.message()
+          i += 1
+        }
 
         /*
          * ===============================
@@ -284,7 +291,7 @@ object FrontierEngine {
         val depthRDD =
           newVertices.flatMap {
             case (_, vs) =>
-              vs.frontier.values   // ✅ 正确
+              vs.frontier.values
           }
 
         val depthCounts =
@@ -295,18 +302,15 @@ object FrontierEngine {
 
         depthCounts.foreach{
           case (d, c) =>
-            var i = 0
-            while(i < c){
+            var j = 0
+            while(j < c){
               DepthHistogram.record(d)
-              i += 1
+              j += 1
             }
         }
 
         graphState =
           Graph(newVertices, graph.edges)
-
-        activeMessages =
-          MessageCounter.get()
       }
 
       iter += 1
