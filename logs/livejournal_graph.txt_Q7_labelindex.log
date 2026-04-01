@@ -1,0 +1,110 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal_graph.txt
+Query   : Q7
+Mode    : labeled
+Engine  : labelindex
+================================
+RPQ: (bc|ba|ca)+
+=== AST ===
+Plus
+  Union
+    Union
+      Concat
+        Label(b)
+        Label(c)
+      Concat
+        Label(b)
+        Label(a)
+    Concat
+      Label(c)
+      Label(a)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --ε--> 2
+0 --ε--> 12
+5 --ε--> 6
+10 --a--> 11
+14 --a--> 15
+1 --ε--> 0
+6 --c--> 7
+9 --ε--> 10
+13 --ε--> 14
+2 --ε--> 4
+2 --ε--> 8
+12 --c--> 13
+7 --ε--> 3
+3 --ε--> 1
+11 --ε--> 3
+8 --b--> 9
+4 --b--> 5
+15 --ε--> 1
+================
+
+========= Experiment Result =========
+Vertices: 493681
+Edges: 1000000
+Match vertices: 335722
+Iterations: 20
+Messages: 12286695
+Execution Time(ms): 361973
+Max depth: 20
+Avg depth: 16.271635657921205
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 666552 0
+2 598125 374118
+3 629727 335557
+4 595079 353539
+5 629568 333677
+6 595069 353434
+7 629568 333657
+8 595069 353443
+9 629568 333660
+10 595066 353471
+11 629570 333687
+12 595069 353475
+13 629569 333682
+14 595068 353510
+15 629568 333656
+16 595068 353429
+17 629568 333693
+18 595065 353490
+19 629568 333653
+20 595067 353462
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 5040406
+Longest path: 20
+Average path length: 16.271635657921205
+
+Avg states per vertex: 10.20984400858044
+Max states per vertex: 16
+
+===== Depth Histogram =====
+depth count
+1 1299802
+2 2754170
+3 1230494
+4 2741988
+5 1230776
+6 2744772
+7 1230065
+8 2743555
+9 1230310
+10 2743591
+11 1231013
+12 2745532
+13 1220967
+14 2746376
+15 1230322
+16 2743028
+17 1230402
+18 2743275
+19 1230279
+20 2745397

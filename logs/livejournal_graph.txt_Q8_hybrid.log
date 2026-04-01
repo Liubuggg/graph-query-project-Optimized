@@ -1,0 +1,35 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal_graph.txt
+Query   : Q8
+Mode    : labeled
+Engine  : hybrid
+================================
+RPQ: (b|c|a)+c
+=== AST ===
+Concat
+  Plus
+    Union
+      Union
+        Label(b)
+        Label(c)
+      Label(a)
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 11
+Transitions:
+0 --ε--> 2
+0 --ε--> 8
+5 --ε--> 3
+10 --c--> 11
+1 --ε--> 0
+1 --ε--> 10
+6 --c--> 7
+9 --ε--> 1
+2 --ε--> 4
+2 --ε--> 6
+7 --ε--> 3
+3 --ε--> 1
+8 --a--> 9
+4 --b--> 5
+================

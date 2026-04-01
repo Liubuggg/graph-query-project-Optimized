@@ -1,0 +1,68 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/patents_graph.txt
+Query   : Q5
+Mode    : labeled
+Engine  : frontier
+================================
+RPQ: (c)+c(c)+
+=== AST ===
+Concat
+  Concat
+    Plus
+      Label(c)
+    Label(c)
+  Plus
+    Label(c)
+=== NFA ===
+Start state: 0
+Final states: 5
+Transitions:
+0 --c--> 1
+5 --ε--> 4
+1 --ε--> 0
+1 --ε--> 2
+2 --c--> 3
+3 --ε--> 4
+4 --c--> 5
+================
+
+========= Experiment Result =========
+Vertices: 778092
+Edges: 1000000
+Match vertices: 11693
+Iterations: 5
+Messages: 1389254
+Execution Time(ms): 59476
+Max depth: 4
+Avg depth: 1.2682078450026224
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 0 0
+2 1000000 608092
+3 349180 747580
+4 38799 150519
+5 1275 12086
+
+===== Frontier Statistics =====
+iter frontier_size
+1 578281
+2 512416
+3 125965
+4 10463
+5 406
+
+========= Distributed Metrics =========
+Path count: 2293613
+Longest path: 4
+Average path length: 1.2682078450026224
+
+Avg states per vertex: 2.9477401129943503
+Max states per vertex: 6
+
+===== Depth Histogram =====
+depth count
+1 1837950
+2 696320
+3 70158
+4 2436
