@@ -160,7 +160,7 @@ object PathQuery {
     // Pregel 执行
     // ==============================
 
-    val result = graph.pregel(Set[Int](),20)(
+    val result = graph.pregel(Set[Int](),30)(
 
       // 顶点程序：更新状态
       (id,state,msg) => {

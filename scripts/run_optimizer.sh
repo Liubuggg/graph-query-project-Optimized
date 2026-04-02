@@ -39,65 +39,65 @@ do
     
 
 
-    echo "================================"
-    echo "frontier begin"
-    echo "================================"
-    $SPARK \
-      --class main.Main \
-      --master local[4] \
-      --driver-memory 3G \
-      --executor-memory 3G \
-      --conf spark.executor.memoryOverhead=512M \
-      --conf spark.ui.showConsoleProgress=false \
-      $JAR \
-      $dataset $mode frontier $query true true true \
-      > logs/${name}_${query}_frontier.log
+    # echo "================================"
+    # echo "frontier begin"
+    # echo "================================"
+    # $SPARK \
+    #   --class main.Main \
+    #   --master local[4] \
+    #   --driver-memory 3G \
+    #   --executor-memory 3G \
+    #   --conf spark.executor.memoryOverhead=512M \
+    #   --conf spark.ui.showConsoleProgress=false \
+    #   $JAR \
+    #   $dataset $mode frontier $query true true true \
+    #   > logs/${name}_${query}_frontier.log
 
 
-    echo "================================"
-    echo "labelIndex begin"
-    echo "================================"
-    $SPARK \
-      --class main.Main \
-      --master local[4] \
-      --driver-memory 3G \
-      --executor-memory 3G \
-      --conf spark.executor.memoryOverhead=512M \
-      --conf spark.ui.showConsoleProgress=false \
-      $JAR \
-      $dataset $mode labelindex $query true true true \
-      > logs/${name}_${query}_labelindex.log
+    # echo "================================"
+    # echo "labelIndex begin"
+    # echo "================================"
+    # $SPARK \
+    #   --class main.Main \
+    #   --master local[4] \
+    #   --driver-memory 3G \
+    #   --executor-memory 3G \
+    #   --conf spark.executor.memoryOverhead=512M \
+    #   --conf spark.ui.showConsoleProgress=false \
+    #   $JAR \
+    #   $dataset $mode labelindex $query true true true \
+    #   > logs/${name}_${query}_labelindex.log
 
 
 
-    echo "================================"
-    echo "optimized begin"
-    echo "================================"
-    $SPARK \
-      --class main.Main \
-      --master local[4] \
-      --driver-memory 3G \
-      --executor-memory 3G \
-      --conf spark.executor.memoryOverhead=512M \
-      --conf spark.ui.showConsoleProgress=false \
-      $JAR \
-      $dataset $mode optimized $query true true true \
-      > logs/${name}_${query}_opt.log
+    # echo "================================"
+    # echo "optimized begin"
+    # echo "================================"
+    # $SPARK \
+    #   --class main.Main \
+    #   --master local[4] \
+    #   --driver-memory 3G \
+    #   --executor-memory 3G \
+    #   --conf spark.executor.memoryOverhead=512M \
+    #   --conf spark.ui.showConsoleProgress=false \
+    #   $JAR \
+    #   $dataset $mode optimized $query true true true \
+    #   > logs/${name}_${query}_opt.log
 
 
-    echo "================================"
-    echo "hybrid begin"
-    echo "================================"
-    $SPARK \
-      --class main.Main \
-      --master local[4] \
-      --driver-memory 3G \
-      --executor-memory 3G \
-      --conf spark.executor.memoryOverhead=512M \
-      --conf spark.ui.showConsoleProgress=false \
-      $JAR \
-      $dataset $mode hybrid $query true true true \
-      > logs/${name}_${query}_hybrid.log
+    # echo "================================"
+    # echo "hybrid begin"
+    # echo "================================"
+    # $SPARK \
+    #   --class main.Main \
+    #   --master local[4] \
+    #   --driver-memory 3G \
+    #   --executor-memory 3G \
+    #   --conf spark.executor.memoryOverhead=512M \
+    #   --conf spark.ui.showConsoleProgress=false \
+    #   $JAR \
+    #   $dataset $mode hybrid $query true true true \
+    #   > logs/${name}_${query}_hybrid.log
 
 
     echo "================================"
