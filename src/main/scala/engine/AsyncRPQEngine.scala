@@ -20,13 +20,12 @@ object AsyncRPQEngine {
     MessageCounter.reset()
     DepthHistogram.reset()
 
-    val startTime = System.currentTimeMillis()
-
     val edges = GraphLoader.loadEdges(graphPath)
 
     val numWorkers = 4
 
-    val adj = edges.groupBy(_._1)
+    val adj =
+      edges.groupBy(_._1)
 
     val workerQueues =
       Array.fill(numWorkers)(mutable.Queue[State]())
@@ -41,35 +40,38 @@ object AsyncRPQEngine {
       nfa.epsilonClosure(Set(nfa.startState))
 
     // =========================
-    // ⭐ metrics（论文增强）
+    // metrics
     // =========================
     var localMsg = 0
     var remoteMsg = 0
 
     val workerLoad =
-      Array.fill(numWorkers)(0)   // 总处理任务数
+      Array.fill(numWorkers)(0)
 
     val maxQueueSize =
       Array.fill(numWorkers)(0)
 
     // =========================
-    // init (all-source)
+    // all-source initialization
     // =========================
     for (v <- vertices; s <- startStates) {
 
-      val wid = (v % numWorkers).toInt
+      val wid =
+        (v % numWorkers).toInt
 
-      workerQueues(wid).enqueue(State(v, s, 0))
+      workerQueues(wid)
+        .enqueue(State(v, s, 0))
+
       visited((v, s)) = 0
     }
 
     var maxDepth = 0
 
+    // =========================
+    // async execution
+    // =========================
     var active = true
 
-    // =========================
-    // Async execution
-    // =========================
     while (active) {
 
       active = false
@@ -78,7 +80,6 @@ object AsyncRPQEngine {
 
         val queue = workerQueues(wid)
 
-        // ⭐ 记录队列峰值
         if (queue.size > maxQueueSize(wid))
           maxQueueSize(wid) = queue.size
 
@@ -86,7 +87,8 @@ object AsyncRPQEngine {
 
           active = true
 
-          val current = queue.dequeue()
+          val current =
+            queue.dequeue()
 
           workerLoad(wid) += 1
 
@@ -94,7 +96,8 @@ object AsyncRPQEngine {
           val q = current.q
           val depth = current.depth
 
-          maxDepth = Math.max(maxDepth, depth)
+          maxDepth =
+            Math.max(maxDepth, depth)
 
           if (depth < maxDepthLimit) {
 
@@ -117,15 +120,20 @@ object AsyncRPQEngine {
 
                     closure.foreach { ns =>
 
-                      val newDepth = depth + 1
-                      val key = (dst, ns)
+                      val newDepth =
+                        depth + 1
+
+                      val key =
+                        (dst, ns)
 
                       val prev =
                         visited.getOrElse(key, Int.MinValue)
 
+                      // ⭐ allow deeper paths
                       if (newDepth > prev) {
 
-                        visited(key) = newDepth
+                        visited(key) =
+                          newDepth
 
                         val target =
                           (dst % numWorkers).toInt
@@ -139,6 +147,7 @@ object AsyncRPQEngine {
                           .enqueue(State(dst, ns, newDepth))
 
                         MessageCounter.increment()
+
                         DepthHistogram.record(newDepth)
                       }
 
@@ -158,34 +167,68 @@ object AsyncRPQEngine {
 
     }
 
-    val endTime = System.currentTimeMillis()
+    // =========================
+    // statistics
+    // =========================
+
+    val verticesCount =
+      vertices.size
+
+    val edgesCount =
+      edges.size
+
+    val matchVertices =
+      visited
+        .filter {
+          case ((_, s), _) =>
+            nfa.finalStates.contains(s)
+        }
+        .map(_._1._1)
+        .toSet
+        .size
+
+    val depths =
+      visited.values
+
+    val avgDepth =
+      if (depths.isEmpty) 0
+      else depths.sum.toDouble / depths.size
 
     // =========================
-    // 输出
+    // output
     // =========================
-    println("========== Async RPQ (FULL PAPER++) ==========")
 
-    println(s"States: ${visited.size}")
-    println(s"Max Depth: $maxDepth")
+    println()
+    println("========= Async Experiment Result =========")
+
+    println(s"Vertices: $verticesCount")
+    println(s"Edges: $edgesCount")
+    println(s"Match vertices: $matchVertices")
+
     println(s"Messages: ${MessageCounter.get()}")
+
+    println(s"Max depth: $maxDepth")
+    println(s"Avg depth: $avgDepth")
 
     println()
     println("---- Communication ----")
     println(s"Local Messages: $localMsg")
     println(s"Remote Messages: $remoteMsg")
 
-    val commCost = remoteMsg.toDouble
-    println(s"Estimated Network Cost: $commCost")
-
     println()
     println("---- Worker Load ----")
+
     workerLoad.zipWithIndex.foreach {
       case (load, i) =>
         println(s"Worker $i load: $load")
     }
 
-    val maxLoad = workerLoad.max
-    val minLoad = workerLoad.min
+    val maxLoad =
+      workerLoad.max
+
+    val minLoad =
+      workerLoad.min
+
     val imbalance =
       if (maxLoad == 0) 0
       else maxLoad.toDouble / Math.max(1, minLoad)
@@ -194,12 +237,16 @@ object AsyncRPQEngine {
 
     println()
     println("---- Queue Stats ----")
+
     maxQueueSize.zipWithIndex.foreach {
       case (s, i) =>
         println(s"Worker $i max queue: $s")
     }
 
     println()
-    println(s"Time: ${endTime - startTime} ms")
+
+    DepthHistogram.print()
+
   }
+
 }

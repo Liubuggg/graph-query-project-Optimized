@@ -99,27 +99,32 @@ object Main {
     
       case "naive" =>
         NaiveStateEngine.run(graph, nfa, maxIter)
-    
+
       case "optimized" =>
         OptimizedEngine.run(graph, nfa, maxIter)
-    
+
       case "frontier" =>
         FrontierEngine.run(graph, nfa, maxIter)
-    
+
       case "hybrid" =>
         HybridEngine.run(graph, nfa, maxIter)
-    
+
       case "labelindex" =>
         LabelIndexEngine.run(graph, nfa, maxIter)
-    
+
       case "async" =>
-    
-        // ⭐ Async 不走 GraphX 流程
+      
         AsyncRPQEngine.run(dataset, nfa)
-    
+      
+        val end = System.currentTimeMillis()
+      
+        println()
+        println("Execution Time(ms): " + (end - start))
+      
         spark.stop()
+
         return
-    
+
       case _ =>
         NaiveStateEngine.run(graph, nfa, maxIter)
     }

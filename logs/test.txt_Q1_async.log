@@ -1,0 +1,52 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/test.txt
+Query   : Q1
+Mode    : labeled
+Engine  : async
+================================
+RPQ: (c)+
+=== AST ===
+Plus
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --c--> 1
+1 --ε--> 0
+================
+
+========= Async Experiment Result =========
+Vertices: 5
+Edges: 5
+Match vertices: 4
+Messages: 20
+Max depth: 4
+Avg depth: 2.2222222222222223
+
+---- Communication ----
+Local Messages: 0
+Remote Messages: 20
+
+---- Worker Load ----
+Worker 0 load: 7
+Worker 1 load: 10
+Worker 2 load: 3
+Worker 3 load: 5
+Load imbalance: 3.3333333333333335
+
+---- Queue Stats ----
+Worker 0 max queue: 2
+Worker 1 max queue: 4
+Worker 2 max queue: 2
+Worker 3 max queue: 3
+
+
+===== Depth Histogram =====
+depth count
+1 8
+2 6
+3 4
+4 2
+
+Execution Time(ms): 8859
