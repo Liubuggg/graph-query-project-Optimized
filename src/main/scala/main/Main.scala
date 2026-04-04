@@ -18,6 +18,7 @@ import metrics.FrontierStatistics
 import config.Config
 import metrics.DepthHistogram
 import engine.LabelIndexEngine
+import engine.AsyncRPQEngine
 
 object Main {
 
@@ -95,22 +96,30 @@ object Main {
     /** 执行 RPQ */
 
     val result = engine match {
-
+    
       case "naive" =>
         NaiveStateEngine.run(graph, nfa, maxIter)
-
+    
       case "optimized" =>
         OptimizedEngine.run(graph, nfa, maxIter)
-
+    
       case "frontier" =>
         FrontierEngine.run(graph, nfa, maxIter)
-
+    
       case "hybrid" =>
         HybridEngine.run(graph, nfa, maxIter)
-
+    
       case "labelindex" =>
-        LabelIndexEngine.run(graph,nfa,maxIter)
-
+        LabelIndexEngine.run(graph, nfa, maxIter)
+    
+      case "async" =>
+    
+        // ⭐ Async 不走 GraphX 流程
+        AsyncRPQEngine.run(dataset, nfa)
+    
+        spark.stop()
+        return
+    
       case _ =>
         NaiveStateEngine.run(graph, nfa, maxIter)
     }

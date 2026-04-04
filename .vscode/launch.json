@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "lldb",
+      "request": "launch",
+      "args": [],
+      "cwd": "/Users/liujiaxuan/graph-query-project/rpq-matrix/lib/baseline_gn/src/baseline",
+      "program": "/Users/liujiaxuan/graph-query-project/rpq-matrix/lib/baseline_gn/src/baseline/build/Debug/outDebug"
+    }
+  ]
+}

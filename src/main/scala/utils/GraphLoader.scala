@@ -11,6 +11,19 @@ import org.apache.spark.sql.SparkSession
  * 2 unlabeled 图（自动生成伪标签）
  */
 object GraphLoader {
+  def loadEdges(path: String): Seq[(Long, Long, String)] = {
+    scala.io.Source.fromFile(path)
+      .getLines()
+      .filter(_.nonEmpty)
+      .map { line =>
+        val parts = line.split("\\s+")
+        val src = parts(0).toLong
+        val dst = parts(1).toLong
+        val label = parts(2)
+        (src, dst, label)
+      }
+      .toSeq
+  }
 
   def loadGraph(
       spark: SparkSession,
