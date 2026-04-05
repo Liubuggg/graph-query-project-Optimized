@@ -4,3 +4,30 @@ Query   : Q1
 Mode    : labeled
 Engine  : async
 ================================
+RPQ: (c)+
+=== AST ===
+Plus
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --c--> 1
+1 --ε--> 0
+================
+
+===== Async RPQ Result =====
+Vertices: 778092
+Edges: 1000000
+Match vertices: 612650
+Messages: 1527340
+Max depth: 4
+
+===== Depth Histogram =====
+depth count
+1 1225300
+2 278528
+3 23386
+4 126
+
+Execution Time(ms): 19379

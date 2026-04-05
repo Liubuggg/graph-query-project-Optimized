@@ -16,31 +16,12 @@ Transitions:
 1 --ε--> 0
 ================
 
-========= Async Experiment Result =========
+===== Async RPQ Result =====
 Vertices: 5
 Edges: 5
 Match vertices: 4
 Messages: 20
 Max depth: 4
-Avg depth: 2.2222222222222223
-
----- Communication ----
-Local Messages: 0
-Remote Messages: 20
-
----- Worker Load ----
-Worker 0 load: 7
-Worker 1 load: 10
-Worker 2 load: 3
-Worker 3 load: 5
-Load imbalance: 3.3333333333333335
-
----- Queue Stats ----
-Worker 0 max queue: 2
-Worker 1 max queue: 4
-Worker 2 max queue: 2
-Worker 3 max queue: 3
-
 
 ===== Depth Histogram =====
 depth count
@@ -49,4 +30,4 @@ depth count
 3 4
 4 2
 
-Execution Time(ms): 8859
+Execution Time(ms): 4684

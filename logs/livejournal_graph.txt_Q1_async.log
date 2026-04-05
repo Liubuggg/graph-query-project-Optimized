@@ -1,0 +1,49 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal_graph.txt
+Query   : Q1
+Mode    : labeled
+Engine  : async
+================================
+RPQ: b+
+=== AST ===
+Plus
+  Label(b)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --b--> 1
+1 --ε--> 0
+================
+
+========= Async Experiment Result =========
+Vertices: 493681
+Edges: 1000000
+Match vertices: 225239
+Messages: 225239
+Max depth: 1
+Avg depth: 0.31330189729038
+
+---- Communication ----
+Local Messages: 56378
+Remote Messages: 168861
+
+---- Worker Load ----
+Worker 0 load: 180015
+Worker 1 load: 179609
+Worker 2 load: 179337
+Worker 3 load: 179959
+Load imbalance: 1.0037805918466352
+
+---- Queue Stats ----
+Worker 0 max queue: 123526
+Worker 1 max queue: 123315
+Worker 2 max queue: 123177
+Worker 3 max queue: 123724
+
+
+===== Depth Histogram =====
+depth count
+1 225239
+
+Execution Time(ms): 14041

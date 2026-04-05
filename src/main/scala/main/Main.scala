@@ -18,7 +18,7 @@ import metrics.FrontierStatistics
 import config.Config
 import metrics.DepthHistogram
 import engine.LabelIndexEngine
-import engine.AsyncRPQEngine
+import engine.async.AsyncRPQEngine
 
 object Main {
 
