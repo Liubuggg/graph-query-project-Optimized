@@ -21,13 +21,15 @@ Vertices: 5
 Edges: 5
 Match vertices: 4
 Messages: 20
+Iterations: 5
 Max depth: 4
 
 ===== Depth Histogram =====
 depth count
+0 5
 1 8
 2 6
 3 4
 4 2
 
-Execution Time(ms): 4684
+Execution Time(ms): 7523

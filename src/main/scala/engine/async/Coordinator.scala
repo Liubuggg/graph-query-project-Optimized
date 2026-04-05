@@ -1,21 +1,28 @@
 package engine.async
 
 class Coordinator(
-  workers:Array[Worker],
-  router:MessageRouter
-){
+    workers: Array[Worker]
+) {
 
   def run(
-    adj:Map[Long,Map[String,Array[Long]]]
-  ):Unit={
+      adj: Map[Long, Map[String, Array[Long]]]
+  ): Unit = {
 
-    var active=true
+    var active = true
 
-    while(active){
+    while (active) {
 
-      workers.foreach(_.process(adj))
+      active = false
 
-      active = router.route()
+      for (w <- workers) {
+
+        val a =
+          w.process(adj)
+
+        if (a)
+          active = true
+
+      }
 
     }
 

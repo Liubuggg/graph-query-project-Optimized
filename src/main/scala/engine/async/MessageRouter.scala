@@ -1,29 +1,16 @@
 package engine.async
 
 class MessageRouter(
-  workers:Array[Worker]
-){
+  workers: Array[Worker]
+) {
 
-  def route():Boolean={
+  def route(
+      target: Int,
+      msg: AsyncMessage
+  ): Unit = {
 
-    var sent=false
+    workers(target).enqueue(msg)
 
-    for(w <- workers){
-
-      for((target,msgs) <- w.outgoing){
-
-        val worker = workers(target)
-
-        msgs.foreach(worker.enqueue)
-
-        msgs.clear()
-
-        sent=true
-      }
-
-    }
-
-    sent
   }
 
 }

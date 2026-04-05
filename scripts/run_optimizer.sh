@@ -124,6 +124,8 @@ do
     $SPARK \
       --class main.Main \
       --master local[4] \
+      --driver-memory 8g \
+      --conf spark.executor.memory=8g \
       $JAR \
       $dataset $mode async $query true true true \
       > logs/${name}_${query}_async.log

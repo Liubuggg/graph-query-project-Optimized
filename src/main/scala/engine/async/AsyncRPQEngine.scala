@@ -13,7 +13,6 @@ object AsyncRPQEngine {
   case class State(v: Long, q: Int, depth: Int)
 
   val NUM_WORKERS = 4
-  val BATCH_SIZE  = 256
 
   def run(
       graphPath: String,
@@ -24,20 +23,14 @@ object AsyncRPQEngine {
     DepthHistogram.reset()
 
     /*
-     * ===============================
-     * load edges
-     * ===============================
+     * load graph
      */
-
     val edges =
       GraphLoader.loadEdges(graphPath)
 
     /*
-     * ===============================
      * build adjacency
-     * ===============================
      */
-
     val adj =
       edges
         .groupBy(_._1)
@@ -53,41 +46,16 @@ object AsyncRPQEngine {
         }
 
     /*
-     * ===============================
-     * worker queues
-     * ===============================
+     * visited (关键)
+     *
+     * (v,q,depth)
      */
-
-    val workQueues =
-      Array.fill(NUM_WORKERS)(
-        new mutable.Queue[State]()
-      )
-
-    val outgoingBuffers =
-      Array.fill(NUM_WORKERS)(
-        mutable.ArrayBuffer[(Int,State)]()
-      )
-
-    val incomingBuffers =
-      Array.fill(NUM_WORKERS)(
-        mutable.ArrayBuffer[State]()
-      )
-
-    /*
-     * ===============================
-     * visited states
-     * ===============================
-     */
-
     val visited =
       mutable.Set[(Long,Int,Int)]()
 
     /*
-     * ===============================
      * vertices
-     * ===============================
      */
-
     val vertices =
       edges.flatMap(e => Seq(e._1,e._2)).toSet
 
@@ -95,109 +63,84 @@ object AsyncRPQEngine {
       nfa.epsilonClosure(Set(nfa.startState))
 
     /*
-     * ===============================
-     * initialization
-     * ===============================
+     * frontier
      */
+    var frontier =
+      mutable.ArrayBuffer[State]()
 
+    /*
+     * initialization
+     */
     for(v <- vertices; s <- startStates){
-
-      val wid = (v % NUM_WORKERS).toInt
 
       val st =
         State(v,s,0)
 
-      workQueues(wid).enqueue(st)
+      frontier.append(st)
 
       visited.add((v,s,0))
+
+      DepthHistogram.record(0)
 
     }
 
     /*
-     * ===============================
-     * async loop
-     * ===============================
+     * iteration
      */
+    var iteration = 0
 
-    var active = true
+    while(frontier.nonEmpty){
 
-    while(active){
+      iteration += 1
 
-      active = false
+      val nextFrontier =
+        mutable.ArrayBuffer[State]()
 
-      /*
-       * workers process local queue
-       */
+      frontier.foreach { cur =>
 
-      for(wid <- 0 until NUM_WORKERS){
+        val v = cur.v
+        val q = cur.q
+        val d = cur.depth
 
-        val queue =
-          workQueues(wid)
+        val neighbors =
+          adj.getOrElse(v,Map())
 
-        var processed = 0
+        neighbors.foreach {
 
-        while(queue.nonEmpty && processed < BATCH_SIZE){
+          case (label,targets) =>
 
-          processed += 1
+            val transitions =
+              nfa.transitions
+                .getOrElse(q,Seq())
+                .filter(_.label == label)
 
-          val cur =
-            queue.dequeue()
+            for(t <- transitions){
 
-          val v = cur.v
-          val q = cur.q
-          val d = cur.depth
+              val closure =
+                nfa.epsilonClosure(Set(t.next))
 
-          val neighbors =
-            adj.getOrElse(v,Map())
+              for(dst <- targets){
 
-          neighbors.foreach {
+                for(ns <- closure){
 
-            case (label,targets) =>
+                  val newDepth = d + 1
 
-              val nextStates =
-                nfa.transitions
-                  .getOrElse(q,Seq())
-                  .filter(_.label == label)
-                  .map(_.next)
+                  if(StateControl.allow(newDepth)){
 
-              if(nextStates.nonEmpty){
+                    val key =
+                      (dst,ns,newDepth)
 
-                for(dst <- targets){
+                    if(!visited.contains(key)){
 
-                  for(ns <- nextStates){
+                      visited.add(key)
 
-                    val closure =
-                      nfa.epsilonClosure(Set(ns))
+                      nextFrontier.append(
+                        State(dst,ns,newDepth)
+                      )
 
-                    closure.foreach { cs =>
+                      MessageCounter.increment()
 
-                      val newDepth = d + 1
-
-                      if(StateControl.allow(newDepth)){
-
-                        val key =
-                          (dst,cs,newDepth)
-
-                        if(!visited.contains(key)){
-
-                          visited.add(key)
-
-                          val targetWorker =
-                            (dst % NUM_WORKERS).toInt
-
-                          val msg =
-                            State(dst,cs,newDepth)
-
-                          outgoingBuffers(wid)
-                            .append((targetWorker,msg))
-
-                          MessageCounter.increment()
-
-                          DepthHistogram.record(newDepth)
-
-                        }
-
-                      }
+                      DepthHistogram.record(newDepth)
 
                     }
 
@@ -207,59 +150,19 @@ object AsyncRPQEngine {
 
               }
 
-          }
+            }
 
         }
 
       }
 
-      /*
-       * simulate network routing
-       */
-
-      for(wid <- 0 until NUM_WORKERS){
-
-        outgoingBuffers(wid).foreach {
-
-          case (target,msg) =>
-
-            incomingBuffers(target)
-              .append(msg)
-
-        }
-
-        outgoingBuffers(wid).clear()
-
-      }
-
-      /*
-       * deliver messages
-       */
-
-      for(wid <- 0 until NUM_WORKERS){
-
-        val buffer =
-          incomingBuffers(wid)
-
-        if(buffer.nonEmpty)
-          active = true
-
-        buffer.foreach { s =>
-          workQueues(wid).enqueue(s)
-        }
-
-        buffer.clear()
-
-      }
+      frontier = nextFrontier
 
     }
 
     /*
-     * ===============================
      * statistics
-     * ===============================
      */
-
     val matchVertices =
       visited
         .filter{
@@ -282,6 +185,8 @@ object AsyncRPQEngine {
     println("Match vertices: " + matchVertices)
 
     println("Messages: " + MessageCounter.get())
+
+    println("Iterations: " + iteration)
 
     println("Max depth: " + maxDepth)
 

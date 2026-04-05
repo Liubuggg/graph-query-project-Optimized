@@ -2,77 +2,100 @@ package engine.async
 
 import scala.collection.mutable
 import automaton.NFA
+import optimization.StateControl
 
 class Worker(
-  val id:Int,
-  nfa:NFA,
-  partition:GraphPartition
-){
+    val id: Int,
+    nfa: NFA,
+    partition: GraphPartition,
+    router: MessageRouter
+) {
 
   val queue =
-    new mutable.Queue[AsyncMessage]()
+    new WorkerQueue()
+
+  /*
+   * state table
+   * (vertex,state) -> maxDepth
+   */
 
   val stateTable =
-    mutable.Map[(Long,Int),Int]()
+    mutable.Map[(Long, Int), Int]()
 
-  val outgoing =
-    mutable.Map[Int,mutable.ArrayBuffer[AsyncMessage]]()
-
-  def enqueue(m:AsyncMessage):Unit={
+  def enqueue(m: AsyncMessage): Unit = {
     queue.enqueue(m)
   }
 
   def process(
-      adj:Map[Long,Map[String,Array[Long]]]
-  ):Unit={
+      adj: Map[Long, Map[String, Array[Long]]]
+  ): Boolean = {
 
-    while(queue.nonEmpty){
+    var active = false
+
+    while (queue.nonEmpty) {
 
       val m = queue.dequeue()
 
-      val key = (m.vertex,m.state)
+      val key = (m.vertex, m.state)
 
-      val old =
-        stateTable.getOrElse(key,-1)
+      val oldDepth =
+        stateTable.getOrElse(key, -1)
 
-      if(m.depth <= old) return
+      if (m.depth > oldDepth) {
 
-      stateTable(key) = m.depth
+        stateTable(key) = m.depth
 
-      val edges =
-        adj.getOrElse(m.vertex,Map())
+        active = true
 
-      for((label,targets) <- edges){
+        if (StateControl.allow(m.depth)) {
 
-        val nextStates =
-          nfa.transitions
-            .getOrElse(m.state, Seq())
-            .filter(_.label == label)
-            .map(_.next)
+          val edges =
+            adj.getOrElse(m.vertex, Map())
 
-        for(q2 <- nextStates){
-          for(v2 <- targets){
+          for ((label, targets) <- edges) {
 
-            val msg =
-              AsyncMessage(v2,q2,m.depth+1)
+            val nextStates =
+              nfa.transitions
+                .getOrElse(m.state, Seq())
+                .filter(_.label == label)
+                .map(_.next)
 
-            val wid =
-              partition.getWorker(v2)
+            for (q2 <- nextStates) {
 
-            val buf =
-              outgoing.getOrElseUpdate(
-                wid,
-                mutable.ArrayBuffer()
-              )
+              val closure =
+                nfa.epsilonClosure(Set(q2))
 
-            buf += msg
+              for (s2 <- closure) {
+
+                for (v2 <- targets) {
+
+                  val msg =
+                    AsyncMessage(
+                      v2,
+                      s2,
+                      m.depth + 1
+                    )
+
+                  val wid =
+                    partition.getWorker(v2)
+
+                  router.route(wid, msg)
+
+                }
+
+              }
+
+            }
+
           }
+
         }
 
       }
 
     }
 
+    active
   }
 
 }
