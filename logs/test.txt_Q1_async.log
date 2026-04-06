@@ -4,27 +4,43 @@ Query   : Q1
 Mode    : labeled
 Engine  : async
 ================================
-RPQ: b+
+RPQ: (c)+
 === AST ===
 Plus
-  Label(b)
+  Label(c)
 === NFA ===
 Start state: 0
 Final states: 1
 Transitions:
-0 --b--> 1
+0 --c--> 1
 1 --ε--> 0
 ================
 
-===== Async RPQ Result =====
+========= Experiment Result =========
 Vertices: 5
 Edges: 5
-Match vertices: 0
+Match vertices: 4
 Iterations: 1
-Messages: 0
-Max depth: 0
+Messages: 22
+Max depth: 4
+Avg depth: 2.5
+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 21 5
+
+========= Distributed Metrics =========
+Path count: 8
+Longest path: 4
+Average path length: 2.5
+
 
 ===== Depth Histogram =====
 depth count
+1 8
+2 6
+3 4
+4 2
 
-Execution Time(ms): 6854
+Execution Time(ms): 5230

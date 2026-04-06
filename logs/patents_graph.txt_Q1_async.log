@@ -16,19 +16,50 @@ Transitions:
 1 --ε--> 0
 ================
 
-===== Async RPQ Result =====
+========= Experiment Result =========
 Vertices: 778092
 Edges: 1000000
 Match vertices: 612650
-Iterations: 19
+Iterations: 20
 Messages: 2375896
 Max depth: 4
+Avg depth: 1.2470627601403739
+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 4345 1686
+2 14797 5506
+3 52107 20170
+4 160368 61855
+5 126733 48786
+6 291576 112262
+7 197449 76325
+8 286287 109587
+9 169513 66070
+10 430115 165921
+11 209707 81311
+12 47236 17185
+13 61205 0
+14 66568 0
+15 60022 0
+16 51308 0
+17 48609 0
+18 44482 0
+19 27312 0
+20 11882 0
+
+========= Distributed Metrics =========
+Path count: 1225300
+Longest path: 4
+Average path length: 1.2470627601403739
+
 
 ===== Depth Histogram =====
 depth count
-1 1032916
-2 237266
-3 23021
-4 806
+1 1182568
+2 270330
+3 23308
+4 804
 
-Execution Time(ms): 23932
+Execution Time(ms): 16993

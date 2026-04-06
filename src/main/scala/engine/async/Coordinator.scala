@@ -6,6 +6,9 @@ class Coordinator(
     workers:Array[Worker]
 ){
 
+  private val detector =
+    new TerminationDetector(workers)
+
   def run():Unit = {
 
     val threads =
@@ -13,16 +16,11 @@ class Coordinator(
 
     threads.foreach(_.start())
 
-    var running = true
-
-    while(running){
+    while(detector.active){
 
       Thread.sleep(100)
 
       IterationMetrics.nextIteration()
-
-      running =
-        workers.exists(_.hasWork)
 
     }
 
