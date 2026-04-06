@@ -43,9 +43,27 @@ class MessageBatcher(
 
   }
 
-  def flushAll():Unit = {
+  /*
+   * flush all buffers
+   * return number of messages sent
+   */
+  def flushAll():Int={
 
-    buffer.keys.foreach(flush)
+    var total = 0
+
+    buffer.foreach{ case (worker,list) =>
+
+      list.foreach{ m =>
+        sendFunc(worker,m)
+      }
+
+      total += list.size
+
+      list.clear()
+
+    }
+
+    total
 
   }
 

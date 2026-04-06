@@ -5,6 +5,7 @@ import optimization.StateControl
 import utils.MessageCounter
 import metrics.DepthHistogram
 import metrics.IterationMetrics
+import metrics.DistributedMetrics
 
 import scala.collection.mutable
 
@@ -19,21 +20,12 @@ class Worker(
 
   @volatile private var running = true
 
-  /*
-   * (vertex , nfaState) -> depth
-   */
   private val stateTable =
     mutable.Map[(Long,Int),Int]()
 
-  /*
-   * active vertex record
-   */
   private val activeVertices =
     mutable.Set[Long]()
 
-  /*
-   * message batching
-   */
   private val batcher =
     new MessageBatcher(
       AsyncConfig.BATCH_SIZE,
@@ -43,6 +35,8 @@ class Worker(
   override def run():Unit = {
 
     while(running){
+
+      DistributedMetrics.recordQueue(id,queue.size)
 
       queue.pop() match{
 
@@ -75,17 +69,13 @@ class Worker(
     val prev =
       stateTable.getOrElse(key,Int.MinValue)
 
-    /*
-     * dominated state pruning
-     */
     if(d <= prev)
       return
 
     stateTable(key) = d
 
-    /*
-     * active vertex统计
-     */
+    DistributedMetrics.recordWork(id)
+
     if(!activeVertices.contains(v)){
       activeVertices += v
       IterationMetrics.active()
@@ -100,9 +90,6 @@ class Worker(
 
       case Some(neigh) =>
 
-        /*
-         * LOCAL MESSAGE COMBINE
-         */
         val buffer =
           mutable.Map[(Long,Int),Int]()
 
@@ -110,34 +97,28 @@ class Worker(
 
           case (label,dst) =>
 
-            nfa.transitions.get(q) match{
+            nfa.transitions.get(q).foreach{ ts =>
 
-              case None =>
+              ts.foreach{ t =>
 
-              case Some(ts) =>
+                if(t.label == label){
 
-                ts.foreach{ t =>
+                  val nd = d + 1
 
-                  if(t.label == label){
+                  if(StateControl.allow(nd)){
 
-                    val nd = d + 1
+                    val closure =
+                      nfa.epsilonClosure(Set(t.next))
 
-                    if(StateControl.allow(nd)){
+                    closure.foreach{ ns =>
 
-                      val closure =
-                        nfa.epsilonClosure(Set(t.next))
+                      val k = (dst,ns)
 
-                      closure.foreach{ ns =>
+                      val prevDepth =
+                        buffer.getOrElse(k,Int.MinValue)
 
-                        val k = (dst,ns)
-
-                        val prevDepth =
-                          buffer.getOrElse(k,Int.MinValue)
-
-                        if(nd > prevDepth)
-                          buffer(k) = nd
-
-                      }
+                      if(nd > prevDepth)
+                        buffer(k) = nd
 
                     }
 
@@ -145,13 +126,12 @@ class Worker(
 
                 }
 
+              }
+
             }
 
         }
 
-        /*
-         * SEND COMBINED MESSAGES
-         */
         buffer.foreach{
 
           case ((dst,ns),nd) =>
@@ -162,11 +142,12 @@ class Worker(
             val targetWorker =
               partitionManager.workerOf(dst)
 
-            if(targetWorker != id){
-
+            if(targetWorker == id)
+              DistributedMetrics.recordLocal()
+            else{
+              DistributedMetrics.recordRemote()
               NetworkSimulator.delay()
               simulateSerialization()
-
             }
 
             batcher.add(targetWorker,message)
@@ -180,9 +161,6 @@ class Worker(
 
   }
 
-  /*
-   * serialization simulation
-   */
   private def simulateSerialization():Unit = {
 
     var i = 0

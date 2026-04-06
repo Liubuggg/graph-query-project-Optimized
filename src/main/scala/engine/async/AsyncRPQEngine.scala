@@ -5,6 +5,7 @@ import utils.GraphLoader
 import utils.MessageCounter
 import metrics.DepthHistogram
 import metrics.IterationMetrics
+import metrics.DistributedMetrics
 
 import scala.collection.mutable
 
@@ -22,62 +23,40 @@ object AsyncRPQEngine {
     MessageCounter.reset()
     DepthHistogram.reset()
     IterationMetrics.reset()
+    DistributedMetrics.reset()
 
-    /*
-     * load edges
-     */
     val edges =
       GraphLoader.loadEdges(graphPath)
 
-    /*
-     * adjacency list
-     */
     val adjacency =
       edges
         .groupBy(_._1)
         .map { case (src, es) =>
-
           val list =
             es.map(e => (e._3, e._2)).toList
-
           src -> list
         }
 
-    /*
-     * partition manager
-     */
     val partitionManager =
       new PartitionManager(workers)
 
-    /*
-     * partition graph
-     */
     val partition =
       new GraphPartition(
         adjacency,
         workers
       )
 
-    /*
-     * worker queues
-     */
     val queues =
       Array.fill(workers)(
         new WorkerQueue()
       )
 
-    /*
-     * router
-     */
     val router =
       new MessageRouter(
         queues,
         partition
       )
 
-    /*
-     * workers
-     */
     val workerObjs =
       (0 until workers).map { i =>
 
@@ -100,21 +79,12 @@ object AsyncRPQEngine {
     val coordinator =
       new Coordinator(workerObjs)
 
-    /*
-     * collect vertices
-     */
     val vertices =
       edges.flatMap(e => Seq(e._1, e._2)).toSet
 
-    /*
-     * start states
-     */
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
 
-    /*
-     * initialize messages
-     */
     vertices.foreach { v =>
 
       val worker =
@@ -131,20 +101,11 @@ object AsyncRPQEngine {
 
     }
 
-    /*
-     * run async system
-     */
     coordinator.run()
 
-    /*
-     * collect states
-     */
     val states =
       workerObjs.flatMap(_.states)
 
-    /*
-     * match vertices
-     */
     val matchVertices =
       states
         .filter{
@@ -155,9 +116,6 @@ object AsyncRPQEngine {
         .toSet
         .size
 
-    /*
-     * All source statistics
-     */
     val depths =
       states
         .map(_._2)
@@ -195,7 +153,7 @@ object AsyncRPQEngine {
 
     println()
 
-    println("========= Distributed Metrics =========")
+    println("========= Path Statistics =========")
 
     println("Path count: " + pathCount)
     println("Longest path: " + longestPath)
@@ -204,6 +162,10 @@ object AsyncRPQEngine {
     println()
 
     DepthHistogram.print()
+
+    println()
+
+    DistributedMetrics.print()
 
   }
 
