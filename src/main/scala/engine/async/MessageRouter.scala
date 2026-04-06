@@ -1,11 +1,11 @@
 package engine.async
 
 class MessageRouter(
-    queues: Array[WorkerQueue],
-    partition: GraphPartition
-) {
+    queues:Array[WorkerQueue],
+    partition:GraphPartition
+){
 
-  def send(msg: AsyncMessage): Unit = {
+  def send(msg:AsyncMessage):Unit={
 
     val worker =
       partition.workerOf(msg.vertex)

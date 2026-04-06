@@ -108,13 +108,10 @@ object AsyncRPQEngine {
 
     println("Vertices: " + vertices.size)
     println("Edges: " + edges.size)
-
     println("Match vertices: " + matchVertices)
 
     println("Iterations: " + IterationMetrics.size)
-
     println("Messages: " + MessageCounter.get())
-
     println("Max depth: " + maxDepth)
 
     DepthHistogram.print()

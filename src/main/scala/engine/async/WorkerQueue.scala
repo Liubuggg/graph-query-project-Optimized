@@ -1,20 +1,26 @@
 package engine.async
 
-import scala.collection.mutable
+import java.util.concurrent.LinkedBlockingQueue
 
 class WorkerQueue {
 
   private val queue =
-    new mutable.Queue[AsyncMessage]()
+    new LinkedBlockingQueue[AsyncMessage]()
 
-  def push(msg: AsyncMessage): Unit =
-    queue.enqueue(msg)
+  def push(msg:AsyncMessage):Unit =
+    queue.offer(msg)
 
-  def pop(): Option[AsyncMessage] =
-    if(queue.nonEmpty) Some(queue.dequeue())
-    else None
+  def pop():Option[AsyncMessage]={
 
-  def isEmpty: Boolean =
+    val m =
+      queue.poll()
+
+    if(m == null) None
+    else Some(m)
+
+  }
+
+  def isEmpty:Boolean =
     queue.isEmpty
 
 }

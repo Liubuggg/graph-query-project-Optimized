@@ -4,6 +4,7 @@ import automaton.NFA
 import optimization.StateControl
 import utils.MessageCounter
 import metrics.DepthHistogram
+import metrics.IterationMetrics
 
 import scala.collection.mutable
 
@@ -13,87 +14,100 @@ class Worker(
     queue:WorkerQueue,
     router:MessageRouter,
     nfa:NFA
-){
+) extends Runnable{
+
+  @volatile private var running = true
 
   private val stateTable =
     mutable.Map[(Long,Int),Int]()
 
-  def step(): Boolean = {
+  override def run():Unit = {
 
-    queue.pop() match {
+    while(running){
+
+      queue.pop() match {
+
+        case None =>
+          Thread.sleep(1)
+
+        case Some(msg) =>
+
+          process(msg)
+
+      }
+
+    }
+
+  }
+
+  private def process(msg:AsyncMessage):Unit={
+
+    val v = msg.vertex
+    val q = msg.state
+    val d = msg.depth
+
+    val key = (v,q)
+
+    val prev =
+      stateTable.getOrElse(key,Int.MinValue)
+
+    if(d <= prev)
+      return
+
+    stateTable(key) = d
+
+    if(d > 0)
+      DepthHistogram.record(d)
+
+    IterationMetrics.active()
+
+    edges.get(v) match {
 
       case None =>
-        false
 
-      case Some(msg) =>
+      case Some(neigh) =>
 
-        val v = msg.vertex
-        val q = msg.state
-        val d = msg.depth
+        neigh.foreach {
 
-        val key = (v,q)
+          case (label,dst) =>
 
-        val prev =
-          stateTable.getOrElse(key,Int.MinValue)
+            nfa.transitions.get(q) match {
 
-        if(d <= prev)
-          return true
+              case None =>
 
-        stateTable(key) = d
+              case Some(ts) =>
 
-        if(d > 0)
-          DepthHistogram.record(d)
+                ts.foreach { t =>
 
-        edges.get(v) match {
+                  if(t.label == label){
 
-          case None =>
+                    val nd = d + 1
 
-          case Some(neigh) =>
+                    if(StateControl.allow(nd)){
 
-            neigh.foreach {
+                      val closure =
+                        nfa.epsilonClosure(Set(t.next))
 
-              case (label,dst) =>
+                      closure.foreach { ns =>
 
-                nfa.transitions.get(q) match {
+                        router.send(
+                          AsyncMessage(dst,ns,nd)
+                        )
 
-                  case None =>
-
-                  case Some(ts) =>
-
-                    ts.foreach { t =>
-
-                      if(t.label == label){
-
-                        val nd = d + 1
-
-                        if(StateControl.allow(nd)){
-
-                          val closure =
-                            nfa.epsilonClosure(Set(t.next))
-
-                          closure.foreach { ns =>
-
-                            router.send(
-                              AsyncMessage(dst,ns,nd)
-                            )
-
-                            MessageCounter.increment()
-
-                          }
-
-                        }
+                        MessageCounter.increment()
+                        IterationMetrics.message()
 
                       }
 
                     }
+
+                  }
 
                 }
 
             }
 
         }
-
-        true
 
     }
 
@@ -104,5 +118,8 @@ class Worker(
 
   def hasWork:Boolean =
     !queue.isEmpty
+
+  def stop():Unit =
+    running = false
 
 }

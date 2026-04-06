@@ -4,10 +4,10 @@ SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
 
 datasets=(
-~/graph-data/datasets/livejournal_graph.txt
+#~/graph-data/datasets/livejournal_graph.txt
 #~/graph-data/datasets/lubm_graph.txt
 #~/graph-data/datasets/patents_graph.txt
-#~/graph-data/datasets/test.txt
+~/graph-data/datasets/test.txt
 )
 
 queries=(

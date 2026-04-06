@@ -8,32 +8,27 @@ class Coordinator(
 
   def run():Unit = {
 
+    val threads =
+      workers.map(w => new Thread(w))
+
+    threads.foreach(_.start())
+
     var running = true
 
     while(running){
 
-      running = false
+      Thread.sleep(100)
 
       IterationMetrics.nextIteration()
 
-      workers.foreach{ w =>
-
-        var continue = true
-
-        while(continue){
-
-          continue = w.step()
-
-          if(continue){
-            IterationMetrics.active()
-            running = true
-          }
-
-        }
-
-      }
+      running =
+        workers.exists(_.hasWork)
 
     }
+
+    workers.foreach(_.stop())
+
+    threads.foreach(_.join())
 
   }
 
