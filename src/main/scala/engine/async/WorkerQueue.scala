@@ -4,19 +4,17 @@ import scala.collection.mutable
 
 class WorkerQueue {
 
-  private val q =
+  private val queue =
     new mutable.Queue[AsyncMessage]()
 
-  def enqueue(m: AsyncMessage): Unit = {
-    q.enqueue(m)
-  }
+  def push(msg: AsyncMessage): Unit =
+    queue.enqueue(msg)
 
-  def dequeue(): AsyncMessage = {
-    q.dequeue()
-  }
+  def pop(): Option[AsyncMessage] =
+    if(queue.nonEmpty) Some(queue.dequeue())
+    else None
 
-  def nonEmpty: Boolean = {
-    q.nonEmpty
-  }
+  def isEmpty: Boolean =
+    queue.isEmpty
 
 }

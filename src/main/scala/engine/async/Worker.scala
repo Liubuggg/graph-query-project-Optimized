@@ -1,101 +1,108 @@
 package engine.async
 
-import scala.collection.mutable
 import automaton.NFA
 import optimization.StateControl
+import utils.MessageCounter
+import metrics.DepthHistogram
+
+import scala.collection.mutable
 
 class Worker(
-    val id: Int,
-    nfa: NFA,
-    partition: GraphPartition,
-    router: MessageRouter
-) {
+    id:Int,
+    edges:Map[Long,List[(String,Long)]],
+    queue:WorkerQueue,
+    router:MessageRouter,
+    nfa:NFA
+){
 
-  val queue =
-    new WorkerQueue()
+  private val stateTable =
+    mutable.Map[(Long,Int),Int]()
 
-  /*
-   * state table
-   * (vertex,state) -> maxDepth
-   */
+  def step(): Boolean = {
 
-  val stateTable =
-    mutable.Map[(Long, Int), Int]()
+    queue.pop() match {
 
-  def enqueue(m: AsyncMessage): Unit = {
-    queue.enqueue(m)
-  }
+      case None =>
+        false
 
-  def process(
-      adj: Map[Long, Map[String, Array[Long]]]
-  ): Boolean = {
+      case Some(msg) =>
 
-    var active = false
+        val v = msg.vertex
+        val q = msg.state
+        val d = msg.depth
 
-    while (queue.nonEmpty) {
+        val key = (v,q)
 
-      val m = queue.dequeue()
+        val prev =
+          stateTable.getOrElse(key,Int.MinValue)
 
-      val key = (m.vertex, m.state)
+        if(d <= prev)
+          return true
 
-      val oldDepth =
-        stateTable.getOrElse(key, -1)
+        stateTable(key) = d
 
-      if (m.depth > oldDepth) {
+        if(d > 0)
+          DepthHistogram.record(d)
 
-        stateTable(key) = m.depth
+        edges.get(v) match {
 
-        active = true
+          case None =>
 
-        if (StateControl.allow(m.depth)) {
+          case Some(neigh) =>
 
-          val edges =
-            adj.getOrElse(m.vertex, Map())
+            neigh.foreach {
 
-          for ((label, targets) <- edges) {
+              case (label,dst) =>
 
-            val nextStates =
-              nfa.transitions
-                .getOrElse(m.state, Seq())
-                .filter(_.label == label)
-                .map(_.next)
+                nfa.transitions.get(q) match {
 
-            for (q2 <- nextStates) {
+                  case None =>
 
-              val closure =
-                nfa.epsilonClosure(Set(q2))
+                  case Some(ts) =>
 
-              for (s2 <- closure) {
+                    ts.foreach { t =>
 
-                for (v2 <- targets) {
+                      if(t.label == label){
 
-                  val msg =
-                    AsyncMessage(
-                      v2,
-                      s2,
-                      m.depth + 1
-                    )
+                        val nd = d + 1
 
-                  val wid =
-                    partition.getWorker(v2)
+                        if(StateControl.allow(nd)){
 
-                  router.route(wid, msg)
+                          val closure =
+                            nfa.epsilonClosure(Set(t.next))
+
+                          closure.foreach { ns =>
+
+                            router.send(
+                              AsyncMessage(dst,ns,nd)
+                            )
+
+                            MessageCounter.increment()
+
+                          }
+
+                        }
+
+                      }
+
+                    }
 
                 }
 
-              }
-
             }
-
-          }
 
         }
 
-      }
+        true
 
     }
 
-    active
   }
+
+  def states =
+    stateTable
+
+  def hasWork:Boolean =
+    !queue.isEmpty
 
 }

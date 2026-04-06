@@ -4,23 +4,26 @@ import scala.collection.mutable
 
 class MessageBuffer {
 
-  private val buf =
-    mutable.ArrayBuffer[AsyncMessage]()
+  private val buffers =
+    mutable.Map[Int, mutable.ListBuffer[AsyncMessage]]()
 
-  def add(m: AsyncMessage): Unit = {
-    buf += m
+  def add(worker:Int,msg:AsyncMessage): Unit = {
+
+    val list =
+      buffers.getOrElseUpdate(worker, mutable.ListBuffer())
+
+    list += msg
+
   }
 
-  def messages: Seq[AsyncMessage] = {
-    buf
-  }
+  def drain(): Map[Int,List[AsyncMessage]] = {
 
-  def clear(): Unit = {
-    buf.clear()
-  }
+    val result =
+      buffers.map{case (k,v)=>k->v.toList}.toMap
 
-  def nonEmpty: Boolean = {
-    buf.nonEmpty
+    buffers.clear()
+
+    result
   }
 
 }

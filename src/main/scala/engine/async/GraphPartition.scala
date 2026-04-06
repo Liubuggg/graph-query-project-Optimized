@@ -1,9 +1,31 @@
 package engine.async
 
-class GraphPartition(numWorkers: Int) {
+import scala.collection.mutable
 
-  def getWorker(v: Long): Int = {
-    (v % numWorkers).toInt
+class GraphPartition(
+    adjacency: Map[Long,List[(String,Long)]],
+    workers: Int
+) {
+
+  val localEdges =
+    mutable.Map[Int, mutable.Map[Long,List[(String,Long)]]]()
+
+  adjacency.foreach { case (v,edges) =>
+
+    val w =
+      workerOf(v)
+
+    val map =
+      localEdges.getOrElseUpdate(
+        w,
+        mutable.Map()
+      )
+
+    map(v) = edges
+
   }
+
+  def workerOf(v:Long):Int =
+    (v % workers).toInt
 
 }

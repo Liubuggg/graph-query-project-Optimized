@@ -4,177 +4,104 @@ import automaton.NFA
 import utils.GraphLoader
 import utils.MessageCounter
 import metrics.DepthHistogram
-import optimization.StateControl
+import metrics.IterationMetrics
 
 import scala.collection.mutable
 
 object AsyncRPQEngine {
 
-  case class State(v: Long, q: Int, depth: Int)
-
-  val NUM_WORKERS = 4
-
   def run(
-      graphPath: String,
-      nfa: NFA
-  ): Unit = {
+      graphPath:String,
+      nfa:NFA,
+      workers:Int = 4
+  ):Unit={
 
     MessageCounter.reset()
     DepthHistogram.reset()
+    IterationMetrics.reset()
 
-    /*
-     * load graph
-     */
     val edges =
       GraphLoader.loadEdges(graphPath)
 
-    /*
-     * build adjacency
-     */
-    val adj =
+    val adjacency =
       edges
         .groupBy(_._1)
-        .map { case (src, es) =>
-
-          val labelMap =
-            es.groupBy(_._3)
-              .map { case (l, ls) =>
-                l -> ls.map(_._2).toArray
-              }
-
-          src -> labelMap
+        .map{ case (src,es) =>
+          val list =
+            es.map(e => (e._3,e._2)).toList
+          src -> list
         }
 
-    /*
-     * visited (关键)
-     *
-     * (v,q,depth)
-     */
-    val visited =
-      mutable.Set[(Long,Int,Int)]()
+    val partition =
+      new GraphPartition(
+        adjacency,
+        workers
+      )
 
-    /*
-     * vertices
-     */
+    val queues =
+      Array.fill(workers)(
+        new WorkerQueue()
+      )
+
+    val router =
+      new MessageRouter(
+        queues,
+        partition
+      )
+
+    val workerObjs =
+      (0 until workers).map{ i =>
+
+        val local =
+          partition.localEdges
+            .getOrElse(i,mutable.Map())
+            .toMap
+
+        new Worker(
+          i,
+          local,
+          queues(i),
+          router,
+          nfa
+        )
+
+      }.toArray
+
+    val coordinator =
+      new Coordinator(workerObjs)
+
     val vertices =
       edges.flatMap(e => Seq(e._1,e._2)).toSet
 
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
 
-    /*
-     * frontier
-     */
-    var frontier =
-      mutable.ArrayBuffer[State]()
-
-    /*
-     * initialization
-     */
-    for(v <- vertices; s <- startStates){
-
-      val st =
-        State(v,s,0)
-
-      frontier.append(st)
-
-      visited.add((v,s,0))
-
-      DepthHistogram.record(0)
-
-    }
-
-    /*
-     * iteration
-     */
-    var iteration = 0
-
-    while(frontier.nonEmpty){
-
-      iteration += 1
-
-      val nextFrontier =
-        mutable.ArrayBuffer[State]()
-
-      frontier.foreach { cur =>
-
-        val v = cur.v
-        val q = cur.q
-        val d = cur.depth
-
-        val neighbors =
-          adj.getOrElse(v,Map())
-
-        neighbors.foreach {
-
-          case (label,targets) =>
-
-            val transitions =
-              nfa.transitions
-                .getOrElse(q,Seq())
-                .filter(_.label == label)
-
-            for(t <- transitions){
-
-              val closure =
-                nfa.epsilonClosure(Set(t.next))
-
-              for(dst <- targets){
-
-                for(ns <- closure){
-
-                  val newDepth = d + 1
-
-                  if(StateControl.allow(newDepth)){
-
-                    val key =
-                      (dst,ns,newDepth)
-
-                    if(!visited.contains(key)){
-
-                      visited.add(key)
-
-                      nextFrontier.append(
-                        State(dst,ns,newDepth)
-                      )
-
-                      MessageCounter.increment()
-
-                      DepthHistogram.record(newDepth)
-
-                    }
-
-                  }
-
-                }
-
-              }
-
-            }
-
-        }
-
+    vertices.foreach{ v =>
+      startStates.foreach{ s =>
+        router.send(
+          AsyncMessage(v,s,0)
+        )
       }
-
-      frontier = nextFrontier
-
     }
 
-    /*
-     * statistics
-     */
+    coordinator.run()
+
+    val states =
+      workerObjs.flatMap(_.states)
+
     val matchVertices =
-      visited
+      states
         .filter{
-          case (_,s,_) =>
+          case ((_,s),_) =>
             nfa.finalStates.contains(s)
         }
-        .map(_._1)
+        .map(_._1._1)
         .toSet
         .size
 
     val maxDepth =
-      visited.map(_._3).max
+      if(states.isEmpty) 0
+      else states.map(_._2).max
 
     println()
     println("===== Async RPQ Result =====")
@@ -184,9 +111,9 @@ object AsyncRPQEngine {
 
     println("Match vertices: " + matchVertices)
 
-    println("Messages: " + MessageCounter.get())
+    println("Iterations: " + IterationMetrics.size)
 
-    println("Iterations: " + iteration)
+    println("Messages: " + MessageCounter.get())
 
     println("Max depth: " + maxDepth)
 

@@ -20,16 +20,15 @@ Transitions:
 Vertices: 778092
 Edges: 1000000
 Match vertices: 612650
-Messages: 1528026
 Iterations: 5
+Messages: 2375896
 Max depth: 4
 
 ===== Depth Histogram =====
 depth count
-0 778092
 1 1225300
 2 278528
 3 23386
 4 812
 
-Execution Time(ms): 20676
+Execution Time(ms): 26600

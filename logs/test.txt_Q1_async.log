@@ -20,16 +20,13 @@ Transitions:
 Vertices: 5
 Edges: 5
 Match vertices: 4
-Messages: 20
-Iterations: 5
-Max depth: 4
+Iterations: 3
+Messages: 16
+Max depth: 2
 
 ===== Depth Histogram =====
 depth count
-0 5
 1 8
 2 6
-3 4
-4 2
 
-Execution Time(ms): 7523
+Execution Time(ms): 6409

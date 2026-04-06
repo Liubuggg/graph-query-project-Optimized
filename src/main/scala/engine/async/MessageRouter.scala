@@ -1,15 +1,16 @@
 package engine.async
 
 class MessageRouter(
-  workers: Array[Worker]
+    queues: Array[WorkerQueue],
+    partition: GraphPartition
 ) {
 
-  def route(
-      target: Int,
-      msg: AsyncMessage
-  ): Unit = {
+  def send(msg: AsyncMessage): Unit = {
 
-    workers(target).enqueue(msg)
+    val worker =
+      partition.workerOf(msg.vertex)
+
+    queues(worker).push(msg)
 
   }
 

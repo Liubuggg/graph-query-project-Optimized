@@ -4,9 +4,9 @@ SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
 
 datasets=(
-#~/graph-data/datasets/livejournal_graph.txt
+~/graph-data/datasets/livejournal_graph.txt
 #~/graph-data/datasets/lubm_graph.txt
-~/graph-data/datasets/patents_graph.txt
+#~/graph-data/datasets/patents_graph.txt
 #~/graph-data/datasets/test.txt
 )
 
@@ -124,8 +124,8 @@ do
     $SPARK \
       --class main.Main \
       --master local[4] \
-      --driver-memory 8g \
-      --conf spark.executor.memory=8g \
+      --driver-memory 3g \
+      --conf spark.executor.memory=3g \
       $JAR \
       $dataset $mode async $query true true true \
       > logs/${name}_${query}_async.log

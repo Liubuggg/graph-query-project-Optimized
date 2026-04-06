@@ -1,26 +1,35 @@
 package engine.async
 
+import metrics.IterationMetrics
+
 class Coordinator(
-    workers: Array[Worker]
-) {
+    workers:Array[Worker]
+){
 
-  def run(
-      adj: Map[Long, Map[String, Array[Long]]]
-  ): Unit = {
+  def run():Unit = {
 
-    var active = true
+    var running = true
 
-    while (active) {
+    while(running){
 
-      active = false
+      running = false
 
-      for (w <- workers) {
+      IterationMetrics.nextIteration()
 
-        val a =
-          w.process(adj)
+      workers.foreach{ w =>
 
-        if (a)
-          active = true
+        var continue = true
+
+        while(continue){
+
+          continue = w.step()
+
+          if(continue){
+            IterationMetrics.active()
+            running = true
+          }
+
+        }
 
       }
 
