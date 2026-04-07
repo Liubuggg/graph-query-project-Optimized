@@ -16,7 +16,7 @@ object AsyncConfig {
 
   // 模拟网络延迟(ns)
   // 调大：更慢
-  var NETWORK_DELAY_NS = 20
+  var NETWORK_DELAY_NS = 28000
 
   // epoch barrier
   // 调小：更慢

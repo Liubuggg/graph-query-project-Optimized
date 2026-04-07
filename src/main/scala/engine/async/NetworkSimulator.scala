@@ -4,16 +4,16 @@ object NetworkSimulator {
 
   def delay():Unit = {
 
-    val ns =
-      AsyncConfig.NETWORK_DELAY_NS
+    val ns = AsyncConfig.NETWORK_DELAY_NS
 
-    if(ns > 0){
+    if(ns <= 0) return
 
-      val ms = ns / 1000000
-      val nano = (ns % 1000000).toInt
+    val start = System.nanoTime()
+    val end = start + ns
 
-      Thread.sleep(ms,nano)
-
+    // busy wait 精确模拟纳秒延迟
+    while(System.nanoTime() < end){
+      // spin
     }
 
   }
