@@ -1,0 +1,61 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/test.txt
+Query   : Q1
+Mode    : labeled
+Engine  : labelindex
+================================
+RPQ: (c)+
+=== AST ===
+Plus
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --c--> 1
+1 --ε--> 0
+================
+
+========= Experiment Result =========
+Vertices: 5
+Edges: 5
+Match vertices: 4
+Iterations: 4
+Messages: 11
+Execution Time(ms): 6815
+Max depth: 4
+Avg depth: 2.2222222222222223
+
+===== State Statistics =====
+Total states: 9.0
+Avg states per vertex: 1.8
+Max states per vertex: 2
+
+Traversal selectivity: 0.8
+Throughput(edges/s): 0.7336757153338224
+Memory Usage(MB): 191
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 5 0
+2 3 4
+3 2 3
+4 1 2
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 9
+Longest path: 4
+Average path length: 2.2222222222222223
+
+Avg states per vertex: 1.8
+Max states per vertex: 2
+
+===== Depth Histogram =====
+depth count
+1 8
+2 6
+3 4
+4 2

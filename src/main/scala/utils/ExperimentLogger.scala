@@ -45,6 +45,7 @@ object ExperimentLogger {
         Metrics.messageCount.value
       else
         MessageCounter.get()
+      
 
     println()
     println("========= Experiment Result =========")
@@ -59,6 +60,74 @@ object ExperimentLogger {
 
     println(s"Max depth: $maxDepth")
     println(s"Avg depth: $avgDepth")
+    
+        /*
+     * ===============================
+     * State statistics
+     * ===============================
+     */
+    
+    val totalStates =
+      result.vertices
+        .map{ case (_,v) => v.states.size }
+        .sum()
+    
+    val avgStates =
+      totalStates.toDouble / vertices
+    
+    val maxStates =
+      result.vertices
+        .map{ case (_,v) => v.states.size }
+        .max()
+    
+    println()
+    println("===== State Statistics =====")
+    
+    println(s"Total states: $totalStates")
+    println(s"Avg states per vertex: $avgStates")
+    println(s"Max states per vertex: $maxStates")
+    
+    
+    /*
+     * ===============================
+     * Traversal selectivity
+     * ===============================
+     */
+    
+    val selectivity =
+      matchVertices.toDouble / vertices
+    
+    println()
+    println("Traversal selectivity: " + selectivity)
+    
+    
+    /*
+     * ===============================
+     * Throughput
+     * ===============================
+     */
+    
+    val seconds =
+      (end - startTime) / 1000.0
+    
+    val throughput =
+      edges.toDouble / seconds
+    
+    println(s"Throughput(edges/s): $throughput")
+    
+    
+    /*
+     * ===============================
+     * Memory usage
+     * ===============================
+     */
+    
+    val runtime = Runtime.getRuntime
+    
+    val memory =
+      (runtime.totalMemory - runtime.freeMemory) / 1024 / 1024
+    
+    println(s"Memory Usage(MB): $memory")
 
   }
 

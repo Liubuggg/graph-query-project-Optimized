@@ -4,21 +4,21 @@ SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
 
 datasets=(
-~/graph-data/datasets/livejournal_graph.txt
+#~/graph-data/datasets/livejournal_graph.txt
 #~/graph-data/datasets/lubm_graph.txt
 #~/graph-data/datasets/patents_graph.txt
-#~/graph-data/datasets/test.txt
+~/graph-data/datasets/test.txt
 )
 
 queries=(
   Q1 
-  Q2 
-  Q3 
-  Q4 
-  Q5 
-  Q6 
-  Q7 
-  Q8
+  # Q2 
+  # Q3 
+  # Q4 
+  # Q5 
+  # Q6 
+  # Q7 
+  # Q8
   )
 
 mkdir -p logs
@@ -39,96 +39,96 @@ do
     
 
 
-    # echo "================================"
-    # echo "frontier begin"
-    # echo "================================"
-    # $SPARK \
-    #   --class main.Main \
-    #   --master local[4] \
-    #   --driver-memory 3G \
-    #   --executor-memory 3G \
-    #   --conf spark.executor.memoryOverhead=512M \
-    #   --conf spark.ui.showConsoleProgress=false \
-    #   $JAR \
-    #   $dataset $mode frontier $query true true true \
-    #   > logs/${name}_${query}_frontier.log
-
-
-    # echo "================================"
-    # echo "labelIndex begin"
-    # echo "================================"
-    # $SPARK \
-    #   --class main.Main \
-    #   --master local[4] \
-    #   --driver-memory 3G \
-    #   --executor-memory 3G \
-    #   --conf spark.executor.memoryOverhead=512M \
-    #   --conf spark.ui.showConsoleProgress=false \
-    #   $JAR \
-    #   $dataset $mode labelindex $query true true true \
-    #   > logs/${name}_${query}_labelindex.log
-
-
-
-    # echo "================================"
-    # echo "optimized begin"
-    # echo "================================"
-    # $SPARK \
-    #   --class main.Main \
-    #   --master local[4] \
-    #   --driver-memory 3G \
-    #   --executor-memory 3G \
-    #   --conf spark.executor.memoryOverhead=512M \
-    #   --conf spark.ui.showConsoleProgress=false \
-    #   $JAR \
-    #   $dataset $mode optimized $query true true true \
-    #   > logs/${name}_${query}_opt.log
-
-
-    # echo "================================"
-    # echo "hybrid begin"
-    # echo "================================"
-    # $SPARK \
-    #   --class main.Main \
-    #   --master local[4] \
-    #   --driver-memory 3G \
-    #   --executor-memory 3G \
-    #   --conf spark.executor.memoryOverhead=512M \
-    #   --conf spark.ui.showConsoleProgress=false \
-    #   $JAR \
-    #   $dataset $mode hybrid $query true true true \
-    #   > logs/${name}_${query}_hybrid.log
-
-
-    # echo "================================"
-    # echo "naive begin"
-    # echo "================================"
-    # $SPARK \
-    #   --class main.Main \
-    #   --master local[4] \
-    #   --driver-memory 3G \
-    #   --executor-memory 3G \
-    #   --conf spark.executor.memoryOverhead=512M \
-    #   --conf spark.ui.showConsoleProgress=false \
-    #   --conf spark.executor.heartbeatInterval=60s \
-    #   --conf spark.network.timeout=300s \
-    #   --conf spark.default.parallelism=8 \
-    #   --conf spark.sql.shuffle.partitions=8 \
-    #   $JAR \
-    #   $dataset $mode naive $query false false false \
-    #   > logs/${name}_${query}_naive.log
-
     echo "================================"
-    echo "async begin"
+    echo "frontier begin"
     echo "================================"
     $SPARK \
       --class main.Main \
       --master local[4] \
-      --driver-memory 3g \
-      --conf spark.executor.memory=3g \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
       $JAR \
-      $dataset $mode async $query true true true \
-      > logs/${name}_${query}_async.log
+      $dataset $mode frontier $query true true true \
+      > logs/${name}_${query}_frontier.log
+
+
+    echo "================================"
+    echo "labelIndex begin"
+    echo "================================"
+    $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode labelindex $query true true true \
+      > logs/${name}_${query}_labelindex.log
+
+
+
+    echo "================================"
+    echo "optimized begin"
+    echo "================================"
+    $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode optimized $query true true true \
+      > logs/${name}_${query}_opt.log
+
+
+    echo "================================"
+    echo "hybrid begin"
+    echo "================================"
+    $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      $JAR \
+      $dataset $mode hybrid $query true true true \
+      > logs/${name}_${query}_hybrid.log
+
+
+    echo "================================"
+    echo "naive begin"
+    echo "================================"
+    $SPARK \
+      --class main.Main \
+      --master local[4] \
+      --driver-memory 3G \
+      --executor-memory 3G \
+      --conf spark.executor.memoryOverhead=512M \
+      --conf spark.ui.showConsoleProgress=false \
+      --conf spark.executor.heartbeatInterval=60s \
+      --conf spark.network.timeout=300s \
+      --conf spark.default.parallelism=8 \
+      --conf spark.sql.shuffle.partitions=8 \
+      $JAR \
+      $dataset $mode naive $query false false false \
+      > logs/${name}_${query}_naive.log
+
+    # echo "================================"
+    # echo "async begin"
+    # echo "================================"
+    # $SPARK \
+    #   --class main.Main \
+    #   --master local[4] \
+    #   --driver-memory 3g \
+    #   --conf spark.executor.memory=3g \
+    #   $JAR \
+    #   $dataset $mode async $query true true true \
+    #   > logs/${name}_${query}_async.log
 
   done
 done
