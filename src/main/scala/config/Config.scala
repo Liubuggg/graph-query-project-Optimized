@@ -3,7 +3,7 @@ package config
 object Config {
 
   /** 最大 Pregel 迭代次数 */
-  val maxIterations: Int = 30
+  val maxIterations: Int = 4
 
   /** checkpoint */
   val checkpointDir: String = "checkpoint"

@@ -22,7 +22,7 @@ Edges: 5
 Match vertices: 4
 Iterations: 7
 Messages: 11
-Execution Time(ms): 6727
+Execution Time(ms): 6651
 Max depth: 4
 Avg depth: 2.2222222222222223
 
@@ -32,14 +32,14 @@ Avg states per vertex: 1.8
 Max states per vertex: 2
 
 Traversal selectivity: 0.8
-Throughput(edges/s): 0.7432733759476735
-Memory Usage(MB): 299
+Throughput(edges/s): 0.7517666516313336
+Memory Usage(MB): 314
 
 ===== Iteration Metrics =====
 iter messages activeVertices
 1 5 0
-2 0 0
-3 3 3
+2 0 2
+3 3 2
 4 0 1
 5 2 2
 6 0 1

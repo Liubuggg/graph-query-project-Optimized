@@ -1,0 +1,115 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q4
+Mode    : labeled
+Engine  : async
+================================
+RPQ: (b(e|b))+
+=== AST ===
+Plus
+  Concat
+    Label(b)
+    Union
+      Label(e)
+      Label(b)
+=== NFA ===
+Start state: 0
+Final states: 3
+Transitions:
+0 --b--> 1
+5 --ε--> 3
+1 --ε--> 2
+6 --b--> 7
+2 --ε--> 4
+2 --ε--> 6
+7 --ε--> 3
+3 --ε--> 0
+4 --e--> 5
+================
+
+========= Experiment Result =========
+Vertices: 207426
+Edges: 586016
+Match vertices: 14619
+Iterations: 32
+Messages: 1166149
+Engine Execution Time(ms): 6140
+Memory Usage(MB): 608
+Max depth: 2
+Avg depth: 1.289269389828049
+
+===== State Statistics =====
+Total states: 344420
+Avg states per vertex: 1.6604475813061044
+Max states per vertex: 7
+
+Traversal selectivity: 0.07047814642330277
+Edges Traversed: 923644
+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 2881 545
+2 8638 1831
+3 22991 4879
+4 11550 2400
+5 47256 10093
+6 46059 9846
+7 45766 9715
+8 46588 9999
+9 47055 10107
+10 45353 9697
+11 45635 9576
+12 46864 9948
+13 42700 9156
+14 43846 9392
+15 48033 10314
+16 46886 9974
+17 47451 10095
+18 47237 10017
+19 47674 10059
+20 95396 10206
+21 49169 10534
+22 48900 10565
+23 46442 9904
+24 14903 2765
+25 30192 4024
+26 41326 1576
+27 79037 0
+28 36458 0
+29 31195 0
+30 25736 0
+31 14823 0
+32 339 0
+
+========= Path Statistics =========
+Path count: 151613
+Longest path: 2
+Average path length: 1.289269389828049
+
+
+===== Depth Histogram =====
+depth count
+1 107516
+2 43797
+
+---- Communication ----
+Local Messages: 291846
+Remote Messages: 874303
+Estimated Network Cost: 874303.0
+
+---- Worker Load ----
+Worker 0 load: 89734
+Worker 1 load: 89727
+Worker 2 load: 89698
+Worker 3 load: 89880
+Load imbalance: 1.0013396873320168
+
+---- Queue Stats ----
+Worker 0 max queue: 228822
+Worker 1 max queue: 247237
+Worker 2 max queue: 228029
+Worker 3 max queue: 263748
+
+Execution Time(ms): 12703
+Throughput(edges/s): 72710.69826025348

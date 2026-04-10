@@ -41,26 +41,3 @@ Transitions:
 4 --b--> 5
 15 --ε--> 1
 ================
-ERROR StatusConsoleListener An exception occurred processing Appender console
- org.apache.logging.log4j.core.appender.AppenderLoggingException: java.lang.OutOfMemoryError: Java heap space
-	at org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:165)
-	at org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:134)
-	at org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:125)
-	at org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:89)
-	at org.apache.logging.log4j.core.config.LoggerConfig.callAppenders(LoggerConfig.java:683)
-	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:641)
-	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:624)
-	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:560)
-	at org.apache.logging.log4j.core.config.AwaitCompletionReliabilityStrategy.log(AwaitCompletionReliabilityStrategy.java:82)
-	at org.apache.logging.log4j.core.Logger.log(Logger.java:163)
-	at org.apache.logging.log4j.spi.AbstractLogger.tryLogMessage(AbstractLogger.java:2168)
-	at org.apache.logging.log4j.spi.AbstractLogger.logMessageTrackRecursion(AbstractLogger.java:2122)
-	at org.apache.logging.log4j.spi.AbstractLogger.logMessageSafely(AbstractLogger.java:2105)
-	at org.apache.logging.log4j.spi.AbstractLogger.logMessage(AbstractLogger.java:1980)
-	at org.apache.logging.log4j.spi.AbstractLogger.logIfEnabled(AbstractLogger.java:1946)
-	at org.apache.logging.slf4j.Log4jLogger.warn(Log4jLogger.java:255)
-	at org.apache.spark.internal.Logging.logWarning(Logging.scala:93)
-	at org.apache.spark.internal.Logging.logWarning$(Logging.scala:92)
-	at org.apache.spark.executor.Executor.logWarning(Executor.scala:73)
-ERROR StatusConsoleListener An exception occurred processing Appender console
- org.apache.logging.log4j.core.appender.AppenderLoggingException: java.lang.OutOfMemoryError: Java heap space

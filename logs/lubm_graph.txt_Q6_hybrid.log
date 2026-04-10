@@ -45,16 +45,25 @@ Edges: 586016
 Match vertices: 26359
 Iterations: 4
 Messages: 667596
-Execution Time(ms): 26142
+Execution Time(ms): 28404
 Max depth: 2
 Avg depth: 0.3696381090277916
 
+===== State Statistics =====
+Total states: 1806732.0
+Avg states per vertex: 8.710248474154639
+Max states per vertex: 12
+
+Traversal selectivity: 0.12707664420082343
+Throughput(edges/s): 20631.460357696098
+Memory Usage(MB): 705
+
 ===== Iteration Metrics =====
 iter messages activeVertices
-1 583161 0
-2 0 17951
-3 84407 29448
-4 0 5960
+1 583145 0
+2 0 17609
+3 84406 29786
+4 0 5445
 
 ===== Frontier Statistics =====
 iter frontier_size
@@ -69,5 +78,5 @@ Max states per vertex: 12
 
 ===== Depth Histogram =====
 depth count
-1 469489
-2 183616
+1 468475
+2 182255

@@ -1,0 +1,156 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q2
+Mode    : labeled
+Engine  : async
+================================
+RPQ: (b|e)+
+=== AST ===
+Plus
+  Union
+    Label(b)
+    Label(e)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --ε--> 2
+0 --ε--> 4
+5 --ε--> 1
+1 --ε--> 0
+2 --b--> 3
+3 --ε--> 1
+4 --e--> 5
+================
+
+========= Experiment Result =========
+Vertices: 207426
+Edges: 586016
+Match vertices: 47303
+Iterations: 77
+Messages: 2938270
+Engine Execution Time(ms): 11779
+Memory Usage(MB): 593
+Max depth: 2
+Avg depth: 1.3090501659514195
+
+===== State Statistics =====
+Total states: 716884
+Avg states per vertex: 3.4560951857529916
+Max states per vertex: 5
+
+Traversal selectivity: 0.2280475928764957
+Edges Traversed: 2180083
+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 1406 120
+2 7175 601
+3 19551 1503
+4 17594 1435
+5 43068 3387
+6 47466 3704
+7 48126 3889
+8 45861 3567
+9 47881 3792
+10 46867 3726
+11 42178 3402
+12 45956 3609
+13 44156 3516
+14 47335 3846
+15 48875 3851
+16 45836 3611
+17 22691 1806
+18 47899 3854
+19 47257 3806
+20 48358 3808
+21 47979 3789
+22 48027 3856
+23 46598 3745
+24 46888 3696
+25 46674 3663
+26 48439 3838
+27 45633 3689
+28 48713 3802
+29 48159 3804
+30 47275 3825
+31 48723 3851
+32 48473 3825
+33 41773 3285
+34 45283 3615
+35 47983 3778
+36 43609 3478
+37 46329 3716
+38 40416 3203
+39 43413 3422
+40 26280 2081
+41 40087 3163
+42 47307 3741
+43 44789 3521
+44 47289 3719
+45 94355 3708
+46 37930 3006
+47 42572 3336
+48 42902 3422
+49 42801 3392
+50 41715 3328
+51 45047 3583
+52 42856 3423
+53 40980 3221
+54 44107 3571
+55 43415 3398
+56 44996 3539
+57 45383 3612
+58 42093 3353
+59 45728 3621
+60 43533 3438
+61 29251 2315
+62 27663 1596
+63 33390 1560
+64 26093 0
+65 34050 0
+66 34092 0
+67 33858 0
+68 32042 0
+69 30145 0
+70 26862 0
+71 23193 0
+72 19284 0
+73 16451 0
+74 12132 0
+75 9370 0
+76 3115 0
+77 0 0
+
+========= Path Statistics =========
+Path count: 236515
+Longest path: 2
+Average path length: 1.3090501659514195
+
+
+===== Depth Histogram =====
+depth count
+1 235438
+2 72981
+
+---- Communication ----
+Local Messages: 733660
+Remote Messages: 2204610
+Estimated Network Cost: 2204610.0
+
+---- Worker Load ----
+Worker 0 load: 232591
+Worker 1 load: 233101
+Worker 2 load: 233098
+Worker 3 load: 233098
+Load imbalance: 1.000553714609481
+
+---- Queue Stats ----
+Worker 0 max queue: 632513
+Worker 1 max queue: 665384
+Worker 2 max queue: 634567
+Worker 3 max queue: 675237
+
+Execution Time(ms): 18509
+Throughput(edges/s): 117785.02350208006

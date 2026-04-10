@@ -22,17 +22,17 @@ object HybridEngine {
     IterationMetrics.reset()
     DepthHistogram.reset()
 
-    @transient var iterRecorded=false
+    @transient var iterRecorded = false
 
-    val sc=graph.vertices.sparkContext
+    val sc = graph.vertices.sparkContext
 
-    val matrix=
+    val matrix =
       TransitionMatrix.build(nfa)
 
     val epsilonCache =
       EpsilonCache.build(nfa)
 
-    val bcMatrix=
+    val bcMatrix =
       sc.broadcast(matrix)
 
     val startStates =
@@ -42,12 +42,15 @@ object HybridEngine {
         .toMap
 
     val initialGraph =
-      graph.mapVertices{(_,_) =>
+      graph.mapVertices{ (_,_) =>
 
-        val states=
+        val states =
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(states.clone(),states.clone())
+        VertexState(
+          states.clone(),
+          states.clone()
+        )
 
       }
 
@@ -56,6 +59,7 @@ object HybridEngine {
 
     Pregel(initialGraph,initialMsg,maxIter)(
 
+      // vprog
       (vid,state,msg)=>{
 
         if(msg.isEmpty) state
@@ -63,34 +67,38 @@ object HybridEngine {
 
           if(!iterRecorded){
             IterationMetrics.nextIteration()
-            iterRecorded=true
+            iterRecorded = true
           }
 
           IterationMetrics.active()
 
           val merged =
             StateCompression.mergeDepth(
-              state.states,msg
+              state.states,
+              msg
             )
 
           val delta =
             DeltaPropagation.deltaDepthAllowDeeper(
-              merged,state.states
+              merged,
+              state.states
             )
 
           delta.values.foreach(
             DepthHistogram.record
           )
 
-          VertexState(merged,delta)
+          VertexState(
+            merged,
+            delta
+          )
 
         }
 
       },
 
+      // sendMsg
       triplet=>{
-
-        iterRecorded=false
 
         val frontier =
           triplet.srcAttr.frontier
@@ -103,9 +111,12 @@ object HybridEngine {
             bcMatrix.value
 
           val labelId =
-            matrix.labelMap.getOrElse(triplet.attr,-1)
+            matrix.labelMap.getOrElse(
+              triplet.attr,
+              -1
+            )
 
-          if(labelId== -1)
+          if(labelId == -1)
             Iterator.empty
           else{
 
@@ -117,22 +128,22 @@ object HybridEngine {
               case(s,d)=>
 
                 matrix.table(s)(labelId)
-                  .foreach{ns=>
+                  .foreach{ ns =>
 
-                    val depth=d+1
+                    val depth = d + 1
 
                     if(StateControl.allow(depth)){
 
                       val closure =
-                        epsilonCache.getOrElse(ns, Set(ns))
+                        epsilonCache.getOrElse(ns,Set(ns))
 
-                      closure.foreach{c=>
+                      closure.foreach{ c =>
 
-                        val prev=
+                        val prev =
                           next.getOrElse(c,Int.MinValue)
 
-                        if(depth>prev)
-                          next(c)=depth
+                        if(depth > prev)
+                          next(c) = depth
 
                       }
 
@@ -165,18 +176,24 @@ object HybridEngine {
 
       },
 
+      // mergeMsg
       (a,b)=>{
 
-        val result=a.clone()
+        val result =
+          a.clone()
 
         b.foreach{
           case(k,v)=>
 
-            val prev=
-              result.getOrElse(k,Int.MinValue)
+            val prev =
+              result.getOrElse(
+                k,
+                Int.MinValue
+              )
 
-            if(v>prev)
-              result(k)=v
+            if(v > prev)
+              result(k) = v
+
         }
 
         result

@@ -15,7 +15,7 @@ object AsyncRPQEngine {
       graphPath: String,
       nfa: NFA,
       workers: Int = 4
-  ): Unit = {
+  ): Long  = {
 
     AsyncConfig.NUM_WORKERS = workers
     AsyncConfig.NUM_PARTITIONS = workers
@@ -24,6 +24,9 @@ object AsyncRPQEngine {
     DepthHistogram.reset()
     IterationMetrics.reset()
     DistributedMetrics.reset()
+    Worker.edgeCounter.set(0)
+
+    val startTime = System.currentTimeMillis()
 
     val edges =
       GraphLoader.loadEdges(graphPath)
@@ -103,6 +106,8 @@ object AsyncRPQEngine {
 
     coordinator.run()
 
+    val endTime = System.currentTimeMillis()
+
     val states =
       workerObjs.flatMap(_.states)
 
@@ -132,6 +137,31 @@ object AsyncRPQEngine {
       if(depths.isEmpty) 0.0
       else depths.sum.toDouble / depths.size
 
+    val execTime =
+      endTime - startTime
+
+    val edgesTraversed =
+      Worker.edgeCounter.get()
+
+    val throughput =
+      if(execTime == 0) 0.0
+      else edgesTraversed.toDouble / (execTime / 1000.0)
+
+    val totalStates =
+      states.size
+
+    val avgStates =
+      totalStates.toDouble / vertices.size
+
+    val maxStates =
+      states
+        .groupBy(_._1._1)
+        .map(_._2.size)
+        .max
+
+    val selectivity =
+      matchVertices.toDouble / vertices.size
+
     println()
     println("========= Experiment Result =========")
 
@@ -144,8 +174,31 @@ object AsyncRPQEngine {
 
     println("Messages: " + MessageCounter.get())
 
+    println("Engine Execution Time(ms): " + execTime)
+
+    val runtime = Runtime.getRuntime
+    val usedMemory =
+      (runtime.totalMemory - runtime.freeMemory) / (1024 * 1024)
+    
+    println(s"Memory Usage(MB): $usedMemory")
+
     println("Max depth: " + longestPath)
     println("Avg depth: " + avgDepth)
+
+    println()
+
+    println("===== State Statistics =====")
+
+    println("Total states: " + totalStates)
+    println("Avg states per vertex: " + avgStates)
+    println("Max states per vertex: " + maxStates)
+
+    println()
+
+    println("Traversal selectivity: " + selectivity)
+
+    println("Edges Traversed: " + edgesTraversed)
+
 
     println()
 
@@ -167,6 +220,7 @@ object AsyncRPQEngine {
 
     DistributedMetrics.print()
 
+    edgesTraversed
   }
 
 }

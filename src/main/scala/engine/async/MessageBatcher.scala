@@ -43,10 +43,6 @@ class MessageBatcher(
 
   }
 
-  /*
-   * flush all buffers
-   * return number of messages sent
-   */
   def flushAll():Int={
 
     var total = 0
@@ -64,6 +60,12 @@ class MessageBatcher(
     }
 
     total
+
+  }
+
+  def hasPending:Boolean = {
+
+    buffer.exists(_._2.nonEmpty)
 
   }
 

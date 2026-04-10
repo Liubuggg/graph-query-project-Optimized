@@ -8,6 +8,7 @@ import metrics.IterationMetrics
 import metrics.DistributedMetrics
 
 import scala.collection.mutable
+import java.util.concurrent.atomic.AtomicLong
 
 class Worker(
     id:Int,
@@ -32,7 +33,15 @@ class Worker(
       router.send
     )
 
+  /* =========================
+     Traversed edges counter
+     ========================= */
+
+  import Worker.edgeCounter
+
   override def run():Unit = {
+
+    var idleRounds = 0
 
     while(running){
 
@@ -41,14 +50,22 @@ class Worker(
       queue.pop() match{
 
         case None =>
+
+          idleRounds += 1
+
+          if(idleRounds > 10){
+            batcher.flushAll()
+            idleRounds = 0
+          }
+
           Thread.sleep(1)
 
         case Some(msg) =>
+
+          idleRounds = 0
           process(msg)
 
       }
-
-      batcher.flushAll()
 
       EpochManager.tick()
 
@@ -96,6 +113,9 @@ class Worker(
         neigh.foreach{
 
           case (label,dst) =>
+
+            /* Traversed edge统计 */
+            edgeCounter.incrementAndGet()
 
             nfa.transitions.get(q).foreach{ ts =>
 
@@ -177,9 +197,16 @@ class Worker(
     stateTable
 
   def hasWork:Boolean =
-    !queue.isEmpty
+    !queue.isEmpty || batcher.hasPending
 
   def stop():Unit =
     running = false
+
+}
+
+object Worker {
+
+  val edgeCounter =
+    new AtomicLong(0)
 
 }

@@ -114,7 +114,8 @@ object Main {
 
       case "async" =>
       
-        AsyncRPQEngine.run(dataset, nfa)
+        val edgesTraversed =
+          AsyncRPQEngine.run(dataset, nfa)
       
         val end = System.currentTimeMillis()
       
@@ -122,6 +123,11 @@ object Main {
         println("Execution Time(ms): " + (end - start))
       
         spark.stop()
+
+        val throughput =
+          edgesTraversed.toDouble / ((end - start) / 1000.0)
+        
+        println("Throughput(edges/s): " + throughput)
 
         return
 
