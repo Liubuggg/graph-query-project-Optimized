@@ -152,16 +152,21 @@ class Worker(
 
         }
 
-        buffer.foreach{
-
-          case ((dst,ns),nd) =>
-
-            val message =
-              AsyncMessage(dst,ns,nd)
-
+        // ==========================
+        // ✅ GraphX 对齐：vertex-level message
+        // ==========================
+        
+        val grouped =
+          buffer.groupBy { case ((dst,_),_) => dst }
+        
+        grouped.foreach{
+        
+          case (dst, entries) =>
+        
             val targetWorker =
               partitionManager.workerOf(dst)
-
+        
+            // 通信统计（按 vertex 计数）
             if(targetWorker == id)
               DistributedMetrics.recordLocal()
             else{
@@ -169,13 +174,23 @@ class Worker(
               NetworkSimulator.delay()
               simulateSerialization()
             }
-
-            batcher.add(targetWorker,message)
-
+        
+            // 逐 state 发送（但只计 1 次 message）
+            entries.foreach{
+              case ((_,ns),nd) =>
+        
+                val message =
+                  AsyncMessage(dst,ns,nd)
+        
+                batcher.add(targetWorker,message)
+            }
+        
+            // ✅ 关键：message 只算一次（对齐 GraphX）
             MessageCounter.increment()
             IterationMetrics.message()
-
         }
+
+
 
     }
 

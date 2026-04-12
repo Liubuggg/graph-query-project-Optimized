@@ -145,7 +145,7 @@ object AsyncRPQEngine {
 
     val throughput =
       if(execTime == 0) 0.0
-      else edgesTraversed.toDouble / (execTime / 1000.0)
+      else MessageCounter.get().toDouble / (execTime / 1000.0)
 
     val totalStates =
       states.size
