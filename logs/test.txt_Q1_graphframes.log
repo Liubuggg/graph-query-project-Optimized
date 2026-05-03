@@ -1,0 +1,24 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/test.txt
+Query   : Q1
+MaxDepth: 10
+================================
+RPQ: (c)+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 10 4
+2 8 3
+3 4 2
+4 2 1
+5 0 0
+
+========= Experiment Result =========
+Vertices: 5
+Edges: 5
+Match vertices: 4
+Execution Time(ms): 78687
+Messages: 24
+Max depth: 4
+State count: 9
+================================
