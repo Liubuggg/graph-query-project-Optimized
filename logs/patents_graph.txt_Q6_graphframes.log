@@ -1,0 +1,37 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/patents_graph.txt
+Query   : Q6
+MaxDepth: 10
+================================
+[MEM] START | used=167MB total=305MB max=2731MB
+[MEM] AFTER GRAPH LOAD | used=370MB total=1231MB max=2731MB
+RPQ: ((c)+)+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+[MEM] ITER 0 START | used=384MB total=1231MB max=2731MB
+1 1225300 612650
+[MEM] ITER 0 END | used=672MB total=1473MB max=2731MB
+[MEM] ITER 1 START | used=678MB total=1473MB max=2731MB
+2 278528 139264
+[MEM] ITER 1 END | used=952MB total=1710MB max=2731MB
+[MEM] ITER 2 START | used=965MB total=1710MB max=2731MB
+3 23386 11693
+[MEM] ITER 2 END | used=695MB total=1342MB max=2731MB
+[MEM] ITER 3 START | used=722MB total=1342MB max=2731MB
+4 812 406
+[MEM] ITER 3 END | used=1391MB total=1816MB max=2731MB
+[MEM] ITER 4 START | used=1446MB total=1816MB max=2731MB
+5 0 0
+[MEM] ITER 4 END | used=1160MB total=1915MB max=2731MB
+[MEM] END | used=1478MB total=2048MB max=2731MB
+
+========= Experiment Result =========
+Vertices: 778092
+Edges: 1000000
+Match vertices: 612650
+Execution Time(ms): 191832
+Messages: 1528026
+Max depth: 4
+State count: 1390742
+================================

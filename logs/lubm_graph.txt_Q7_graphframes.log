@@ -1,0 +1,31 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q7
+MaxDepth: 10
+================================
+[MEM] START | used=163MB total=306MB max=2731MB
+[MEM] AFTER GRAPH LOAD | used=778MB total=1042MB max=2731MB
+RPQ: (be|bd|ba)+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+[MEM] ITER 0 START | used=795MB total=1042MB max=2731MB
+1 161634 26939
+[MEM] ITER 0 END | used=408MB total=1358MB max=2731MB
+[MEM] ITER 1 START | used=413MB total=1358MB max=2731MB
+2 176589 20321
+[MEM] ITER 1 END | used=711MB total=1452MB max=2731MB
+[MEM] ITER 2 START | used=723MB total=1452MB max=2731MB
+3 0 0
+[MEM] ITER 2 END | used=723MB total=1273MB max=2731MB
+[MEM] END | used=889MB total=1693MB max=2731MB
+
+========= Experiment Result =========
+Vertices: 207426
+Edges: 586016
+Match vertices: 20321
+Execution Time(ms): 62932
+Messages: 338223
+Max depth: 2
+State count: 1273748
+================================
