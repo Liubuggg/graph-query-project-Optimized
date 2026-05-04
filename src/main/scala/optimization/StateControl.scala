@@ -3,7 +3,7 @@ package optimization
 object StateControl {
 
   /** 最大路径深度限制 */
-  val MAX_DEPTH = 4
+  val MAX_DEPTH = 20
 
   def allow(depth: Int): Boolean = {
 

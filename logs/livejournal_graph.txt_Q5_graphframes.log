@@ -1,0 +1,43 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal_graph.txt
+Query   : Q5
+MaxDepth: 7
+================================
+[MEM] START | used=164MB total=306MB max=2731MB
+[MEM] AFTER GRAPH LOAD | used=713MB total=1216MB max=2731MB
+RPQ: ((b|c)+a)+
+
+===== Iteration Metrics =====
+iter messages activeVertices
+[MEM] ITER 0 START | used=723MB total=1216MB max=2731MB
+1 2323360 374555
+[MEM] ITER 0 END | used=886MB total=1536MB max=2731MB
+[MEM] ITER 1 START | used=891MB total=1536MB max=2731MB
+2 2774414 471155
+[MEM] ITER 1 END | used=1846MB total=2553MB max=2731MB
+[MEM] ITER 2 START | used=1858MB total=2553MB max=2731MB
+3 2828574 479043
+[MEM] ITER 2 END | used=2069MB total=2835MB max=2835MB
+[MEM] ITER 3 START | used=1508MB total=2823MB max=2823MB
+4 2831291 479641
+[MEM] ITER 3 END | used=1779MB total=2807MB max=2807MB
+[MEM] ITER 4 START | used=1834MB total=2807MB max=2807MB
+5 2829755 479271
+[MEM] ITER 4 END | used=2555MB total=2852MB max=2852MB
+[MEM] ITER 5 START | used=2668MB total=2852MB max=2852MB
+6 2831291 479641
+[MEM] ITER 5 END | used=2166MB total=2779MB max=2779MB
+[MEM] ITER 6 START | used=2388MB total=2779MB max=2779MB
+7 2829755 479271
+[MEM] ITER 6 END | used=1964MB total=2858MB max=2858MB
+[MEM] END | used=1460MB total=2731MB max=2731MB
+
+========= Experiment Result =========
+Vertices: 493681
+Edges: 1000000
+Match vertices: 215105
+Execution Time(ms): 735323
+Messages: 19248440
+Max depth: 7
+State count: 2895843
+================================

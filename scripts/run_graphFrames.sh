@@ -4,9 +4,9 @@ SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
 
 datasets=(
-#~/graph-data/datasets/livejournal_graph.txt
+~/graph-data/datasets/livejournal_graph.txt
 #~/graph-data/datasets/lubm_graph.txt
-~/graph-data/datasets/patents_graph.txt
+#~/graph-data/datasets/patents_graph.txt
 #~/graph-data/datasets/test.txt
 )
 
@@ -18,7 +18,7 @@ queries=(
   Q5 
   Q6 
   Q7 
-  Q8
+  # Q8
   )
 
 mkdir -p logs
@@ -45,7 +45,7 @@ do
       --conf spark.storage.blockManagerHeartbeatTimeoutMs=600000 \
       --conf spark.ui.showConsoleProgress=false \
       $JAR \
-      $dataset labeled $query 10 \
+      $dataset labeled $query 7 \
       > logs/${name}_${query}_graphframes.log
 
   done
