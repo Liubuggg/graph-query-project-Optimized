@@ -6,6 +6,7 @@ import automaton.NFAConstructor
 import utils.ExperimentLogger
 import query.QueryMapper
 import engine.NaiveStateEngine
+import engine.DeltaEngine
 import engine.OptimizedEngine
 import engine.FrontierEngine
 import engine.HybridEngine
@@ -111,6 +112,9 @@ object Main {
 
       case "labelindex" =>
         LabelIndexEngine.run(graph, nfa, maxIter)
+
+      case "delta" => 
+        DeltaEngine.run(graph, nfa, maxIter)
 
       case "async" =>
       

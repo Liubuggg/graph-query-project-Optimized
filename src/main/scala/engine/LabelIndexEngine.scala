@@ -27,105 +27,126 @@ object LabelIndexEngine {
     val sc = graph.vertices.sparkContext
 
     /*
-    ===============================
-    NFA transition
-    ===============================
+     * ===============================
+     * Label Index (Transition Matrix)
+     * ===============================
      */
-
     val matrix =
       TransitionMatrix.build(nfa)
-
-    val epsilonCache =
-      EpsilonCache.build(nfa)
 
     val bcMatrix =
       sc.broadcast(matrix)
 
     /*
-    ===============================
-    initial states
-    ===============================
+     * ===============================
+     * start states
+     * ===============================
      */
-
     val startStates =
-      epsilonCache
-        .getOrElse(nfa.startState, Set(nfa.startState))
+      nfa.epsilonClosure(Set(nfa.startState))
         .map(s => (s,0))
         .toMap
 
+    /*
+     * ===============================
+     * initialize vertex states
+     * ===============================
+     */
     val initialGraph =
-      graph.mapVertices{(_,_) =>
+      graph.mapVertices{ (_,_) =>
 
         val states =
           mutable.Map(startStates.toSeq:_*)
 
-        VertexState(states.clone(),states.clone())
-
+        VertexState(
+          states.clone(),
+          states.clone()   // 👈 保持和 naive 一致（全量传播）
+        )
       }
 
     val initialMsg =
       mutable.Map[Int,Int]()
 
     /*
-    ===============================
-    Pregel
-    ===============================
+     * ===============================
+     * Pregel
+     * ===============================
      */
-
     Pregel(initialGraph,initialMsg,maxIter)(
 
+      /*
+       * ===============================
+       * Vertex Program（和 naive 一致）
+       * ===============================
+       */
       (vid,state,msg)=>{
 
-        if(msg.isEmpty) state
-        else{
+        if(msg.isEmpty) {
+          state
+        } else {
 
           if(!iterRecorded){
             IterationMetrics.nextIteration()
-            iterRecorded=true
+            iterRecorded = true
           }
 
           IterationMetrics.active()
 
           val merged =
-            StateCompression.mergeDepth(
-              state.states,
-              msg
-            )
+            state.states.clone()
 
-          val delta =
-            DeltaPropagation.deltaDepthAllowDeeper(
+          var changed = false
+
+          msg.foreach {
+            case (s,d) =>
+
+              val prev =
+                merged.getOrElse(s,Int.MinValue)
+
+              if(d > prev){
+                merged(s) = d
+                DepthHistogram.record(d)
+                changed = true
+              }
+          }
+
+          if(!changed){
+            state
+          } else {
+            VertexState(
               merged,
-              state.states
+              merged.clone()   // 👈 仍然是全量传播
             )
-
-          delta.values.foreach(DepthHistogram.record)
-
-          VertexState(merged,delta)
+          }
 
         }
 
       },
 
+      /*
+       * ===============================
+       * Send Message（唯一优化点）
+       * ===============================
+       */
       triplet=>{
 
-        val frontier =
-          triplet.srcAttr.frontier
+        iterRecorded = false
 
-        if(frontier.isEmpty)
+        val states =
+          triplet.srcAttr.states   // 👈 注意：用的是 states，不是 frontier
+
+        if(states.isEmpty)
           Iterator.empty
         else{
-
-          iterRecorded=false
 
           val matrix =
             bcMatrix.value
 
-          val label =
-            triplet.attr
-
           val labelId =
-            matrix.labelMap
-              .getOrElse(label,-1)
+            matrix.labelMap.getOrElse(
+              triplet.attr,
+              -1
+            )
 
           if(labelId == -1)
             Iterator.empty
@@ -134,29 +155,29 @@ object LabelIndexEngine {
             val next =
               mutable.Map[Int,Int]()
 
-            frontier.foreach{
+            states.foreach {
 
-              case(s,d)=>
+              case (s,d) =>
 
                 val nextStates =
                   matrix.table(s)(labelId)
 
-                nextStates.foreach{ns=>
+                nextStates.foreach { ns =>
 
-                  val depth = d+1
+                  val depth = d + 1
 
                   if(StateControl.allow(depth)){
 
                     val closure =
-                      epsilonCache.getOrElse(ns, Set(ns))
+                      nfa.epsilonClosure(Set(ns))
 
-                    closure.foreach{c=>
+                    closure.foreach { c =>
 
                       val prev =
                         next.getOrElse(c,Int.MinValue)
 
                       if(depth > prev)
-                        next(c)=depth
+                        next(c) = depth
 
                     }
 
@@ -166,19 +187,13 @@ object LabelIndexEngine {
 
             }
 
-            val pruned =
-              Pruning.pruneDepth(
-                next,
-                triplet.dstAttr.states
-              )
-
-            if(pruned.nonEmpty){
+            if(next.nonEmpty){
 
               MessageCounter.increment()
               IterationMetrics.message()
 
               Iterator(
-                triplet.dstId -> mutable.Map(pruned.toSeq:_*)
+                triplet.dstId -> next
               )
 
             } else Iterator.empty
@@ -189,14 +204,15 @@ object LabelIndexEngine {
 
       },
 
+      /*
+       * ===============================
+       * Merge Messages（和 naive 一致）
+       * ===============================
+       */
       (a,b)=>{
 
         val result =
-          mutable.Map[Int,Int]()
-
-        a.foreach{
-          case(k,v)=> result(k)=v
-        }
+          a.clone()
 
         b.foreach{
           case(k,v)=>
@@ -206,11 +222,9 @@ object LabelIndexEngine {
 
             if(v > prev)
               result(k)=v
-
         }
 
         result
-
       }
 
     )

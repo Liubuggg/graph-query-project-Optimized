@@ -7,23 +7,23 @@ object QueryMapper {
     q match {
 
       //lubm_graph.txt
-      //case "Q1" => "((b|e)+(a|d))+"
-      //case "Q2" => "(b|e)+"
-      //case "Q3" => "(b|e)*(a|d)"
-      //case "Q4" => "(b(e|b))+"
-      //case "Q5" => "((b|e)+d)+"
-      //case "Q6" => "(b|e)*(a|d)+"
-      //case "Q7" => "(be|bd|ba)+"
-      //case "Q8" => "(b|e|a|d)+c"
+      case "Q1" => "((b|e)+(a|d))+"
+      case "Q2" => "(b|e)+"
+      case "Q3" => "(b|e)*(a|d)"
+      case "Q4" => "(b(e|b))+"
+      case "Q5" => "((b|e)+d)+"
+      case "Q6" => "(b|e)*(a|d)+"
+      case "Q7" => "(be|bd|ba)+"
+      case "Q8" => "(b|e|a|d)+c"
 
       //livejournal_graph.txt
-      case "Q1" => "b+"
-      case "Q2" => "(b|c)+"
-      case "Q3" => "(b|c)*(a)"
-      case "Q4" => "(b(c|b))+"
-      case "Q5" => "((b|c)+a)+"
-      case "Q6" => "(b|c)*(a)+"
-      case "Q7" => "(bc|ba|ca)+"
+      //case "Q1" => "b+"
+      //case "Q2" => "(b|c)+"
+      //case "Q3" => "(b|c)*(a)"
+      //case "Q4" => "(b(c|b))+"
+      //case "Q5" => "((b|c)+a)+"
+      //case "Q6" => "(b|c)*(a)+"
+      //case "Q7" => "(bc|ba|ca)+"
       //case "Q8" => "(b|c|a)+c"
 
       //patents_graph.txt
