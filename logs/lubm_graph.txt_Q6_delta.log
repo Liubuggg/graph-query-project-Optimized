@@ -1,0 +1,81 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/lubm_graph.txt
+Query   : Q6
+Mode    : labeled
+Engine  : delta
+================================
+RPQ: (b|e)*(a|d)+
+=== AST ===
+Concat
+  Star
+    Union
+      Label(b)
+      Label(e)
+  Plus
+    Union
+      Label(a)
+      Label(d)
+=== NFA ===
+Start state: 0
+Final states: 9
+Transitions:
+0 --ε--> 2
+0 --ε--> 1
+5 --ε--> 3
+10 --a--> 11
+1 --ε--> 8
+6 --e--> 7
+9 --ε--> 8
+13 --ε--> 9
+2 --ε--> 4
+2 --ε--> 6
+12 --d--> 13
+7 --ε--> 3
+3 --ε--> 2
+3 --ε--> 1
+11 --ε--> 9
+8 --ε--> 10
+8 --ε--> 12
+4 --b--> 5
+================
+
+========= Experiment Result =========
+Vertices: 207426
+Edges: 586016
+Match vertices: 26359
+Iterations: 3
+Messages: 667596
+Execution Time(ms): 22481
+Max depth: 2
+Avg depth: 0.3696381090277916
+
+===== State Statistics =====
+Total states: 1806732.0
+Avg states per vertex: 8.710248474154639
+Max states per vertex: 12
+
+Traversal selectivity: 0.12707664420082343
+Throughput(edges/s): 26067.167830612514
+Memory Usage(MB): 655
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 0 0
+2 583189 47294
+3 84407 67764
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 1806732
+Longest path: 2
+Average path length: 0.3696381090277916
+
+Avg states per vertex: 8.710248474154639
+Max states per vertex: 12
+
+===== Depth Histogram =====
+depth count
+1 478769
+2 189068

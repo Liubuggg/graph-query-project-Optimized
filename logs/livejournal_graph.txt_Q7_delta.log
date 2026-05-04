@@ -1,0 +1,119 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/livejournal_graph.txt
+Query   : Q7
+Mode    : labeled
+Engine  : delta
+================================
+RPQ: (bc|ba|ca)+
+=== AST ===
+Plus
+  Union
+    Union
+      Concat
+        Label(b)
+        Label(c)
+      Concat
+        Label(b)
+        Label(a)
+    Concat
+      Label(c)
+      Label(a)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --ε--> 2
+0 --ε--> 12
+5 --ε--> 6
+10 --a--> 11
+14 --a--> 15
+1 --ε--> 0
+6 --c--> 7
+9 --ε--> 10
+13 --ε--> 14
+2 --ε--> 4
+2 --ε--> 8
+12 --c--> 13
+7 --ε--> 3
+3 --ε--> 1
+11 --ε--> 3
+8 --b--> 9
+4 --b--> 5
+15 --ε--> 1
+================
+
+========= Experiment Result =========
+Vertices: 493681
+Edges: 1000000
+Match vertices: 335722
+Iterations: 20
+Messages: 17922348
+Execution Time(ms): 243501
+Max depth: 20
+Avg depth: 16.271635657921205
+
+===== State Statistics =====
+Total states: 5040406.0
+Avg states per vertex: 10.20984400858044
+Max states per vertex: 16
+
+Traversal selectivity: 0.6800383243430475
+Throughput(edges/s): 4106.759315156816
+Memory Usage(MB): 1680
+
+===== Iteration Metrics =====
+iter messages activeVertices
+1 0 0
+2 1000044 373986
+3 846003 709417
+4 944825 689004
+5 841660 687086
+6 944593 686897
+7 841634 686868
+8 944593 687099
+9 841634 686794
+10 944593 686807
+11 841634 686791
+12 944593 686773
+13 841634 686908
+14 944593 686910
+15 841634 686768
+16 944593 686883
+17 841634 686851
+18 944593 686838
+19 841634 686806
+20 944593 686807
+
+===== Frontier Statistics =====
+iter frontier_size
+
+========= Distributed Metrics =========
+Path count: 5040406
+Longest path: 20
+Average path length: 16.271635657921205
+
+Avg states per vertex: 10.20984400858044
+Max states per vertex: 16
+
+===== Depth Histogram =====
+depth count
+1 1351648
+2 2898963
+3 1276726
+4 2882880
+5 1276370
+6 2882809
+7 1276370
+8 2882809
+9 1276370
+10 2882809
+11 1276370
+12 2882809
+13 1276370
+14 2882809
+15 1276370
+16 2882809
+17 1276370
+18 2882809
+19 1276370
+20 2882809
