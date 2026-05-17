@@ -62,9 +62,7 @@ object ExperimentLogger {
     println(s"Avg depth: $avgDepth")
     
         /*
-     * ===============================
      * State statistics
-     * ===============================
      */
     
     val totalStates =
@@ -89,9 +87,7 @@ object ExperimentLogger {
     
     
     /*
-     * ===============================
      * Traversal selectivity
-     * ===============================
      */
     
     val selectivity =
@@ -102,9 +98,7 @@ object ExperimentLogger {
     
     
     /*
-     * ===============================
      * Throughput
-     * ===============================
      */
     
     val seconds =
@@ -117,9 +111,7 @@ object ExperimentLogger {
     
     
     /*
-     * ===============================
      * Memory usage
-     * ===============================
      */
     
     val runtime = Runtime.getRuntime

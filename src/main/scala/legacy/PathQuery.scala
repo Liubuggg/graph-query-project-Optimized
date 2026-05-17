@@ -6,20 +6,13 @@ import org.apache.spark.util.LongAccumulator
 
 object PathQuery {
 
-  // ==============================
   // 查询自动机结构
-  // ==============================
-
   case class Query(
       transitions: Map[(Int, String), Set[Int]], // 状态转移函数
       start: Int,                                // 初始状态
       accept: Set[Int]                           // 接受状态集合
   )
-
-  // ==============================
   // 构造查询自动机
-  // ==============================
-
   def buildQuery(name: String): Query = {
 
     name match {
@@ -77,10 +70,7 @@ object PathQuery {
     }
   }
 
-  // ==============================
   // 为无标签图生成伪标签
-  // ==============================
-
   def pseudoLabel(src: Long, dst: Long): String = {
 
     val v = ((src + dst) % 3).toInt
@@ -90,10 +80,8 @@ object PathQuery {
     else "c"
   }
 
-  // ==============================
-  // 主程序
-  // ==============================
 
+  // 主程序
   def main(args: Array[String]) {
 
     val dataset = args(0)
@@ -111,10 +99,7 @@ object PathQuery {
 
     val query = buildQuery(queryName)
 
-    // ==============================
     // 读取图边
-    // ==============================
-
     val edges: RDD[Edge[String]] =
       sc.textFile(dataset)
         .filter(_.trim.nonEmpty)
@@ -135,11 +120,8 @@ object PathQuery {
           Edge(src,dst,label)
         }
 
-    // ==============================
     // 构造顶点状态
     // 每个顶点初始状态 = start state
-    // ==============================
-
     val vertices: RDD[(VertexId, Set[Int])] =
       edges.flatMap(e => Iterator(e.srcId,e.dstId))
            .distinct()
@@ -147,19 +129,15 @@ object PathQuery {
 
     val graph = Graph(vertices,edges)
 
-    // ==============================
-    // Pregel 迭代计数器
-    // ==============================
 
+    // Pregel 迭代计数器
     val iterationCounter: LongAccumulator =
       sc.longAccumulator("PregelIterations")
 
     val startTime = System.currentTimeMillis()
 
-    // ==============================
-    // Pregel 执行
-    // ==============================
 
+    // Pregel 执行
     val result = graph.pregel(Set[Int](),30)(
 
       // 顶点程序：更新状态
@@ -193,10 +171,8 @@ object PathQuery {
       (a,b)=>a++b
     )
 
-    // ==============================
-    // 查询匹配结果
-    // ==============================
 
+    // 查询匹配结果
     val matches =
       result.vertices.filter{
         case (_,states)=>states.exists(query.accept.contains)
@@ -206,10 +182,8 @@ object PathQuery {
 
     val endTime = System.currentTimeMillis()
 
-    // ==============================
-    // 输出统计信息
-    // ==============================
 
+    // 输出统计信息
     val vertexCount = graph.vertices.count()
     val edgeCount = graph.edges.count()
 

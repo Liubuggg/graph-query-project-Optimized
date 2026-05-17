@@ -1,80 +1,130 @@
+from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.gridspec import GridSpec
 
-# ==================== 配置 ====================
 plt.rcParams['font.sans-serif'] = ['SimHei', 'Arial Unicode MS', 'DejaVu Sans']
 plt.rcParams['axes.unicode_minus'] = False
 plt.rcParams['figure.dpi'] = 150
 plt.rcParams['savefig.dpi'] = 300
 plt.rcParams['font.size'] = 9
 
-# ==================== 读取数据 ====================
-df = pd.read_excel('result.xlsx', sheet_name='Sheet1')
+# 
+# 数据读取：按脚本所在目录找文件
+# 
+base_dir = Path(__file__).resolve().parent
+
+# 如果 result.xlsx 和这个脚本在同一个 data_draw 目录下，用这一行
+excel_path = base_dir / 'result.xlsx'
+
+# 如果 result.xlsx 在项目根目录，而脚本在 data_draw 目录下，
+# 就把上一行改成下面这一行：
+# excel_path = base_dir.parent / 'result.xlsx'
+
+df = pd.read_excel(excel_path, sheet_name='Sheet1')
 df_clean = df[df['time'] != '/'].copy()
 df_clean['time'] = df_clean['time'].astype(float)
 
-# 定义引擎顺序和对应的显示名称、颜色（使用你指定的配色）
-engines = ['naive', 'frontier', 'hybrid', 'labelindex', 'optimized', 'async']
-engine_labels = ['Naive', 'Frontier', 'Hybrid', 'LabelIndex', 'Optimized', 'Async']
+# 
+# 基本配置
+# 
+engines = ['naive', 'delta', 'frontier', 'labelindex', 'optimized', 'graphframes']
+engine_labels = ['Naive', 'Delta', 'Frontier', 'LabelIndex', 'DFI-RPQ', 'GraphFrames']
 colors = ['#82afda', '#8dcec8', '#9bbf8a', '#add3e2', '#3480b8', '#c2bdde']
 
-# 三个数据集信息
 datasets = [
-    {'key': 'livejournal', 'name': 'LiveJournal', 'queries': ['Q1','Q2','Q3','Q4','Q5','Q6','Q7']},
-    {'key': 'lubm',       'name': 'LUBM',       'queries': ['Q1','Q2','Q3','Q4','Q5','Q6','Q7']},
-    {'key': 'patents',    'name': 'Patents',    'queries': ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8']}
+    {'key': 'livejournal', 'name': 'LiveJournal', 'queries': ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']},
+    {'key': 'lubm',        'name': 'LUBM',        'queries': ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']},
+    {'key': 'patents',     'name': 'Patents',     'queries': ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8']}
 ]
 
-# ==================== 绘图函数 ====================
 def plot_dataset(ax, ds_key, ds_name, query_list):
-    """在给定的 ax 上绘制一个数据集的分组柱状图"""
     subset = df_clean[df_clean['dataset'] == ds_key]
-    
+
     x = np.arange(len(query_list))
-    width = 0.14
-    
+    width = 0.13
+
     for i, eng in enumerate(engines):
         times = []
         for q in query_list:
             row = subset[(subset['engine'] == eng) & (subset['query'] == q)]
-            if not row.empty:
-                times.append(row['time'].values[0])
-            else:
-                times.append(0)
-        
-        offset = (i - len(engines)/2 + 0.5) * width
-        ax.bar(x + offset, times, width, label=engine_labels[i], color=colors[i])
-    
-    ax.set_ylabel('执行时间 (ms)')
-    ax.set_title(f'{ds_name} 数据集', fontsize=11, pad=33)  # 增加标题与绘图区的间距
+            times.append(row['time'].values[0] if not row.empty else 0)
+
+        offset = (i - len(engines) / 2 + 0.5) * width
+        ax.bar(
+            x + offset,
+            times,
+            width,
+            label=engine_labels[i],
+            color=colors[i]
+        )
+
+    ax.set_ylabel('Execution time (ms)')
+    ax.set_xlabel(f'{ds_name}', fontsize=11, labelpad=10)
+
+    # 防止 x 轴标签和数据集名称挤在一起
+    ax.tick_params(axis='x', pad=15)
+
     ax.set_xticks(x)
     ax.set_xticklabels(query_list)
-    # 关键修改：将图例放在标题上方（y 值调大），并改为水平居中
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1), fontsize=8, ncol=3)
+
+    ax.legend(
+        loc='lower center',
+        bbox_to_anchor=(0.5, 1.02),
+        fontsize=8,
+        ncol=3,
+        frameon=False
+    )
+
     ax.set_axisbelow(True)
     ax.grid(axis='y', linestyle='--', alpha=0.5)
 
-# ==================== 创建子图并绘制合并大图 ====================
-fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-fig.suptitle('图5-1 ~ 5-3 各数据集执行时间对比', fontsize=13, y=1.02)
+# 
+# 两排布局：
+# 第一排：LUBM + Patents
+# 第二排：LiveJournal（跨两列）
+# 同时把第二排高度调高一点，避免太扁
+# 
+fig = plt.figure(figsize=(14, 8.8))
 
-for ax, ds_info in zip(axes, datasets):
-    plot_dataset(ax, ds_info['key'], ds_info['name'], ds_info['queries'])
+gs = GridSpec(
+    2, 2,
+    figure=fig,
+    height_ratios=[1.0, 1.22],   # 第二排稍高一些，LiveJournal 不会显得太扁
+    width_ratios=[1, 1],
+    hspace=0.58,
+    wspace=0.25
+)
 
-plt.tight_layout()
-plt.subplots_adjust(top=0.70)  # 进一步压缩顶部，为标题和图例腾出空间
+ax_lubm = fig.add_subplot(gs[0, 0])
+ax_patents = fig.add_subplot(gs[0, 1])
+ax_livejournal = fig.add_subplot(gs[1, :])
+
+plot_dataset(ax_lubm, datasets[1]['key'], datasets[1]['name'], datasets[1]['queries'])
+plot_dataset(ax_patents, datasets[2]['key'], datasets[2]['name'], datasets[2]['queries'])
+plot_dataset(ax_livejournal, datasets[0]['key'], datasets[0]['name'], datasets[0]['queries'])
+
+fig.suptitle('Execution Time Comparison Across Datasets', fontsize=13, y=0.985)
+
+# 给顶部标题和图例留点空间
+plt.tight_layout(rect=[0, 0, 1, 0.965])
+
 fig.savefig('all_datasets_time_comparison.png', bbox_inches='tight')
 
-# ==================== 分别保存每个子图为单独文件 ====================
-for i, ds_info in enumerate(datasets):
+# 
+# 单独保存每个数据集
+# ==========
+for ds_info in datasets:
     fig_single, ax_single = plt.subplots(figsize=(8, 5))
     plot_dataset(ax_single, ds_info['key'], ds_info['name'], ds_info['queries'])
-    ax_single.set_title(f'图5-{i+1} {ds_info["name"]} 执行时间对比', fontsize=12, pad=25)
+
+    ax_single.set_title(f'{ds_info["name"]} Execution Time', fontsize=12, pad=25)
     fig_single.tight_layout()
-    fig_single.subplots_adjust(top=0.78)  # 单图顶部留白
+    fig_single.subplots_adjust(top=0.80)
+
     fig_single.savefig(f'{ds_info["key"]}_time.png', bbox_inches='tight')
     plt.close(fig_single)
 
 plt.close(fig)
-print("绘图完成！已生成 livejournal_time.png, lubm_time.png, patents_time.png 及合并大图。")
+print("Time comparison charts saved.")

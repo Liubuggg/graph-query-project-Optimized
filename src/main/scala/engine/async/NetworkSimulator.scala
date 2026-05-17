@@ -11,9 +11,8 @@ object NetworkSimulator {
     val start = System.nanoTime()
     val end = start + ns
 
-    // busy wait 精确模拟纳秒延迟
     while(System.nanoTime() < end){
-      // spin
+
     }
 
   }

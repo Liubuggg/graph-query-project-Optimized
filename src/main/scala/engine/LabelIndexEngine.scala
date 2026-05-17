@@ -27,9 +27,7 @@ object LabelIndexEngine {
     val sc = graph.vertices.sparkContext
 
     /*
-     * ===============================
      * Label Index (Transition Matrix)
-     * ===============================
      */
     val matrix =
       TransitionMatrix.build(nfa)
@@ -38,9 +36,7 @@ object LabelIndexEngine {
       sc.broadcast(matrix)
 
     /*
-     * ===============================
      * start states
-     * ===============================
      */
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
@@ -48,9 +44,7 @@ object LabelIndexEngine {
         .toMap
 
     /*
-     * ===============================
      * initialize vertex states
-     * ===============================
      */
     val initialGraph =
       graph.mapVertices{ (_,_) =>
@@ -60,7 +54,7 @@ object LabelIndexEngine {
 
         VertexState(
           states.clone(),
-          states.clone()   // 👈 保持和 naive 一致（全量传播）
+          states.clone()   
         )
       }
 
@@ -68,16 +62,12 @@ object LabelIndexEngine {
       mutable.Map[Int,Int]()
 
     /*
-     * ===============================
      * Pregel
-     * ===============================
      */
     Pregel(initialGraph,initialMsg,maxIter)(
 
       /*
-       * ===============================
-       * Vertex Program（和 naive 一致）
-       * ===============================
+       * Vertex Program
        */
       (vid,state,msg)=>{
 
@@ -115,7 +105,7 @@ object LabelIndexEngine {
           } else {
             VertexState(
               merged,
-              merged.clone()   // 👈 仍然是全量传播
+              merged.clone()  
             )
           }
 
@@ -124,16 +114,14 @@ object LabelIndexEngine {
       },
 
       /*
-       * ===============================
        * Send Message（唯一优化点）
-       * ===============================
        */
       triplet=>{
 
         iterRecorded = false
 
         val states =
-          triplet.srcAttr.states   // 👈 注意：用的是 states，不是 frontier
+          triplet.srcAttr.states  
 
         if(states.isEmpty)
           Iterator.empty
@@ -205,9 +193,7 @@ object LabelIndexEngine {
       },
 
       /*
-       * ===============================
-       * Merge Messages（和 naive 一致）
-       * ===============================
+       * Merge Messages
        */
       (a,b)=>{
 

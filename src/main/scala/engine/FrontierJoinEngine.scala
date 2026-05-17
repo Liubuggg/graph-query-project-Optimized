@@ -28,9 +28,7 @@ object FrontierEngine {
     val sc = graph.vertices.sparkContext
 
     /*
-     * ===============================
      * compile NFA transitions
-     * ===============================
      */
     val nfaTable =
       NFAPrecompiler.compile(nfa)
@@ -50,9 +48,7 @@ object FrontierEngine {
       sc.broadcast(transitionMap)
 
     /*
-     * ===============================
      * epsilon closure
-     * ===============================
      */
     val epsilonCache =
       EpsilonCache.build(nfa)
@@ -61,9 +57,7 @@ object FrontierEngine {
       sc.broadcast(epsilonCache)
 
     /*
-     * ===============================
      * edge index (src -> edges)
-     * ===============================
      */
     val outEdges: Map[VertexId, Array[(String,VertexId)]] =
       graph.edges
@@ -77,9 +71,7 @@ object FrontierEngine {
       sc.broadcast(outEdges)
 
     /*
-     * ===============================
      * start states
-     * ===============================
      */
     val startStates =
       epsilonCache
@@ -88,9 +80,7 @@ object FrontierEngine {
         .toMap
 
     /*
-     * ===============================
      * initialize vertex state
-     * ===============================
      */
     var graphState: Graph[VertexState,String] =
       graph.mapVertices{ (_,_) =>
@@ -110,9 +100,7 @@ object FrontierEngine {
       IterationMetrics.nextIteration()
 
       /*
-       * ===============================
        * extract frontier
-       * ===============================
        */
       val frontier =
         graphState.vertices
@@ -133,9 +121,7 @@ object FrontierEngine {
       }else{
 
         /*
-         * ===============================
          * expand frontier
-         * ===============================
          */
         val messages: RDD[(VertexId,mutable.Map[Int,Int])] =
           frontier.flatMap{
@@ -205,11 +191,6 @@ object FrontierEngine {
               results
           }
 
-        /*
-         * ===============================
-         * ✅ 正确统计 message（Driver）
-         * ===============================
-         */
         val messageCount = messages.count()
 
         activeMessages = messageCount
@@ -222,9 +203,7 @@ object FrontierEngine {
         }
 
         /*
-         * ===============================
          * merge messages
-         * ===============================
          */
         val mergedMessages =
           messages.reduceByKey{
@@ -241,9 +220,7 @@ object FrontierEngine {
           }
 
         /*
-         * ===============================
          * update vertices
-         * ===============================
          */
         val newVertices =
           graphState.vertices
@@ -284,9 +261,7 @@ object FrontierEngine {
             }
 
         /*
-         * ===============================
          * DepthHistogram
-         * ===============================
          */
         val depthRDD =
           newVertices.flatMap {

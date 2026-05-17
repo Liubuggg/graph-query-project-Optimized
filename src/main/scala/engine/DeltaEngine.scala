@@ -26,9 +26,7 @@ object DeltaEngine {
     val sc = graph.vertices.sparkContext
 
     /*
-     * ===============================
      * compile NFA transitions
-     * ===============================
      */
     val nfaTable =
       NFAPrecompiler.compile(nfa)
@@ -48,9 +46,7 @@ object DeltaEngine {
       sc.broadcast(transitionMap)
 
     /*
-     * ===============================
      * epsilon closure
-     * ===============================
      */
     val epsilonCache =
       EpsilonCache.build(nfa)
@@ -59,9 +55,7 @@ object DeltaEngine {
       sc.broadcast(epsilonCache)
 
     /*
-     * ===============================
      * edge index (src -> edges)
-     * ===============================
      */
     val outEdges: Map[VertexId, Array[(String,VertexId)]] =
       graph.edges
@@ -75,9 +69,7 @@ object DeltaEngine {
       sc.broadcast(outEdges)
 
     /*
-     * ===============================
      * start states
-     * ===============================
      */
     val startStates =
       epsilonCache
@@ -86,9 +78,7 @@ object DeltaEngine {
         .toMap
 
     /*
-     * ===============================
      * initialize vertex state
-     * ===============================
      */
     var graphState: Graph[VertexState,String] =
       graph.mapVertices{ (_,_) =>
@@ -108,18 +98,13 @@ object DeltaEngine {
       IterationMetrics.nextIteration()
 
       /*
-       * ===============================
-       * ⚠️ 和 frontier 最大区别：
-       * 全图扫描（不筛选顶点）
-       * ===============================
+       * 全图扫描
        */
       val vertices =
         graphState.vertices
 
       /*
-       * ===============================
-       * expand（只传播 delta）
-       * ===============================
+       * 只传播 delta
        */
       val messages: RDD[(VertexId,mutable.Map[Int,Int])] =
         vertices.flatMap{
@@ -134,7 +119,7 @@ object DeltaEngine {
             val closure = bcClosure.value
             val edges = bcOutEdges.value.getOrElse(vid,null)
 
-            // ❗关键：只用 delta（而不是 states）
+            // 只用 delta
             val delta = state.frontier
 
             if(edges != null && delta.nonEmpty){
@@ -193,9 +178,7 @@ object DeltaEngine {
         }
 
       /*
-       * ===============================
        * message 统计
-       * ===============================
        */
       val messageCount = messages.count()
 
@@ -209,9 +192,7 @@ object DeltaEngine {
       }
 
       /*
-       * ===============================
        * merge messages
-       * ===============================
        */
       val mergedMessages =
         messages.reduceByKey{
@@ -228,9 +209,7 @@ object DeltaEngine {
         }
 
       /*
-       * ===============================
-       * update vertices（delta 计算）
-       * ===============================
+       * update vertices delta 计算
        */
       val newVertices =
         graphState.vertices
@@ -243,7 +222,7 @@ object DeltaEngine {
                 case None =>
                   VertexState(
                     state.states,
-                    mutable.Map.empty   // ❗没有更新 → delta为空
+                    mutable.Map.empty   // 没有更新 → delta为空
                   )
 
                 case Some(msg) =>
@@ -271,9 +250,7 @@ object DeltaEngine {
           }
 
       /*
-       * ===============================
        * DepthHistogram
-       * ===============================
        */
       val depthRDD =
         newVertices.flatMap {

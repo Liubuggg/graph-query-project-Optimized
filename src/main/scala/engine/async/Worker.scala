@@ -33,9 +33,6 @@ class Worker(
       router.send
     )
 
-  /* =========================
-     Traversed edges counter
-     ========================= */
 
   import Worker.edgeCounter
 
@@ -152,9 +149,7 @@ class Worker(
 
         }
 
-        // ==========================
-        // ✅ GraphX 对齐：vertex-level message
-        // ==========================
+        // vertex-level message
         
         val grouped =
           buffer.groupBy { case ((dst,_),_) => dst }
@@ -185,7 +180,7 @@ class Worker(
                 batcher.add(targetWorker,message)
             }
         
-            // ✅ 关键：message 只算一次（对齐 GraphX）
+            // message 
             MessageCounter.increment()
             IterationMetrics.message()
         }

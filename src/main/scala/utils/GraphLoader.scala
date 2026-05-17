@@ -8,7 +8,6 @@ import org.apache.spark.sql.SparkSession
  *
  * 支持：
  * 1 labeled 图
- * 2 unlabeled 图（自动生成伪标签）
  */
 object GraphLoader {
   def loadEdges(path: String): Seq[(Long, Long, String)] = {

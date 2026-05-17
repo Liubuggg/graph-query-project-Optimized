@@ -53,7 +53,7 @@ object GraphFramesMain {
 
     val start = System.currentTimeMillis()
 
-    // ===== Graph =====
+    //  Graph 
     val edges = spark.read.textFile(dataset)
       .filter(line => !line.startsWith("#") && line.nonEmpty)
       .map { line =>
@@ -70,21 +70,21 @@ object GraphFramesMain {
 
     printMemory("AFTER GRAPH LOAD")
 
-    // ===== RPQ =====
+    //  RPQ 
     val rpq = QueryMapper.map(query)
     println(s"RPQ: $rpq")
 
     val ast = QueryParser.parse(rpq)
     val nfa = NFAConstructor.build(ast)
 
-    // ===== transitions =====
+    //  transitions 
     val transDF = nfa.transitions.toSeq.flatMap {
       case (s, ts) => ts.map(t => (s, t.label, t.next))
     }.toDF("srcState","label","dstState")
 
     val trans = broadcast(transDF)
 
-    // ===== closure =====
+    //  closure 
     val allStates =
       nfa.transitions.keys.toSet ++
       nfa.transitions.values.flatten.map(_.next).toSet +
@@ -102,7 +102,7 @@ object GraphFramesMain {
 
     val startStates = nfa.epsilonClosure(Set(nfa.startState))
 
-    // ===== 初始化 =====
+    //  初始化 
     var frontier = vertices.flatMap { row =>
       val v = row.getLong(0)
       startStates.map(s => (v, s, 0))
@@ -118,7 +118,7 @@ object GraphFramesMain {
     println("===== Iteration Metrics =====")
     println("iter messages activeVertices")
 
-    // ===== iteration =====
+    //  iteration 
     while (iter < maxDepth) {
 
       printMemory(s"ITER $iter START")

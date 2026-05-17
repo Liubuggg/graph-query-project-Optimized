@@ -24,9 +24,7 @@ object NaiveStateEngine {
     DepthHistogram.reset()
 
     /*
-     * ===============================
      * start states
-     * ===============================
      */
     val startStates =
       nfa.epsilonClosure(Set(nfa.startState))
@@ -34,9 +32,7 @@ object NaiveStateEngine {
         .toMap
 
     /*
-     * ===============================
      * initialize graph vertex states
-     * ===============================
      */
     val initialGraph =
       graph.mapVertices { (_,_) =>
@@ -55,17 +51,13 @@ object NaiveStateEngine {
       mutable.Map[Int,Int]()
 
     /*
-     * ===============================
      * Pregel iteration
-     * ===============================
      */
 
     Pregel(initialGraph, initialMsg, maxIter)(
 
       /*
-       * =================================
        * Vertex Program
-       * =================================
        */
       (vid,state,msg) => {
 
@@ -93,7 +85,7 @@ object NaiveStateEngine {
 
               if(d > prev){
                 merged(s) = d
-                DepthHistogram.record(d)   // ⭐ 只在新增时记录
+                DepthHistogram.record(d)   // 只在新增时记录
                 changed = true
               }
           }
@@ -112,9 +104,7 @@ object NaiveStateEngine {
       },
 
       /*
-       * =================================
        * Send Message
-       * =================================
        */
       triplet => {
 
@@ -189,9 +179,7 @@ object NaiveStateEngine {
       },
 
       /*
-       * =================================
        * Merge Messages
-       * =================================
        */
       (a,b) => {
 

@@ -27,9 +27,7 @@ object OptimizedEngine {
     val sc = graph.vertices.sparkContext
 
     /*
-    ===============================
     TransitionMatrix
-    ===============================
      */
 
     val matrix =
@@ -39,9 +37,7 @@ object OptimizedEngine {
       sc.broadcast(matrix)
 
     /*
-    ===============================
     EpsilonCache
-    ===============================
      */
 
     val epsilonCache =
@@ -51,9 +47,7 @@ object OptimizedEngine {
       sc.broadcast(epsilonCache)
 
     /*
-    ===============================
     initial states
-    ===============================
      */
 
     val startStates =
