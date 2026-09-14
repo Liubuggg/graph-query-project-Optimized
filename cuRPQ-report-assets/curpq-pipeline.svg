@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5271a3"/>
+    </marker>
+    <style>
+      .t { font: 20px -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif; fill:#18324d; text-anchor:middle; }
+      .s { font: 15px -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif; fill:#41566d; text-anchor:middle; }
+      .a { stroke:#5271a3; stroke-width:3; fill:none; marker-end:url(#arrow); }
+      .box { stroke:#5271a3; stroke-width:2; rx:16; ry:16; }
+    </style>
+  </defs>
+  <rect width="1200" height="420" fill="#ffffff"/>
+  <rect class="box" x="40" y="65" width="190" height="92" fill="#e7eef8"/>
+  <text class="t" x="135" y="105">RPQ / CRPQ</text><text class="s" x="135" y="133">输入查询</text>
+  <rect class="box" x="285" y="65" width="210" height="92" fill="#e7eef8"/>
+  <text class="t" x="390" y="105">自动机执行计划</text><text class="s" x="390" y="133">解析正则路径条件</text>
+  <rect class="box" x="550" y="65" width="240" height="92" fill="#e9f4e3"/>
+  <text class="t" x="670" y="103">HL-DFS</text><text class="s" x="670" y="132">分段探索任意长路径</text>
+  <rect class="box" x="845" y="65" width="270" height="92" fill="#fce8f1"/>
+  <text class="t" x="980" y="103">Segment Pooling</text><text class="s" x="980" y="132">按需维护搜索状态</text>
+  <path class="a" d="M230 111 L278 111"/><path class="a" d="M495 111 L543 111"/><path class="a" d="M790 111 L838 111"/>
+  <path class="a" d="M980 158 L980 225 L835 225"/>
+  <rect class="box" x="575" y="260" width="260" height="92" fill="#fff0db"/>
+  <text class="t" x="705" y="298">GPU 路径探索</text><text class="s" x="705" y="327">产生 distinct 结果点对</text>
+  <rect class="box" x="275" y="260" width="245" height="92" fill="#e5f3f6"/>
+  <text class="t" x="397" y="298">CPU 并发 BIM</text><text class="s" x="397" y="327">增量构建 LGF slices</text>
+  <rect class="box" x="35" y="260" width="185" height="92" fill="#ede8f7"/>
+  <text class="t" x="127" y="298">WCOJ</text><text class="s" x="127" y="327">连接 RPQ atoms</text>
+  <path class="a" d="M835 306 L527 306"/><path class="a" d="M275 306 L227 306"/>
+  <text class="s" x="600" y="392">固定显存预算下：搜得全 → 记得省 → 存得下并可复用</text>
+</svg>

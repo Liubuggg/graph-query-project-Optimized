@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cuRPQ：详细阅读笔记（Zotero 富文本版）</title>
+  <style>
+    body { max-width: 980px; margin: 36px auto; padding: 0 28px 80px; color: #202124; background: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.78; }
+    h1 { color: #17365d; font-size: 30px; line-height: 1.35; border-bottom: 3px solid #5b9bd5; padding-bottom: 12px; }
+    h2 { margin-top: 42px; color: #17365d; font-size: 24px; border-bottom: 1px solid #b4c7e7; padding-bottom: 6px; }
+    h3 { margin-top: 30px; color: #2f5597; font-size: 20px; }
+    h4 { margin-top: 24px; color: #3f3f3f; font-size: 17px; }
+    p { margin: 9px 0; }
+    ul, ol { margin: 8px 0 14px 26px; padding: 0; }
+    li { margin: 5px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; font-size: 14px; }
+    th, td { border: 1px solid #9aa0a6; padding: 7px 9px; vertical-align: top; }
+    th { background: #d9eaf7; color: #17365d; text-align: left; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    code { font-family: "SFMono-Regular", Consolas, monospace; background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fa; border-left: 4px solid #5b9bd5; padding: 12px 14px; line-height: 1.6; }
+    .box { margin: 16px 0; padding: 13px 16px; border-left: 5px solid #5b9bd5; background: #eef5fb; }
+    .key { border-left-color: #70ad47; background: #f0f7eb; }
+    .warn { border-left-color: #ed7d31; background: #fff4eb; }
+    .review { border-left-color: #a64d79; background: #faf0f6; }
+    .small { color: #5f6368; font-size: 14px; }
+    .tag { display: inline-block; padding: 1px 7px; margin-right: 5px; border-radius: 9px; background: #e8eef7; color: #2f5597; font-size: 13px; }
+    .toc a { color: #2f5597; text-decoration: none; }
+    .stars { color: #d48806; letter-spacing: 1px; }
+  </style>
+</head>
+<body>
+
+<h1>cuRPQ：面向 RPQ 与 CRPQ 的高性能 GPU 框架——详细阅读笔记</h1>
+
+<p><strong>论文：</strong>cuRPQ: A High-Performance GPU-Based Framework for Processing Regular and Conjunctive Regular Path Queries</p>
+<p><strong>作者：</strong>Sungwoo Park、Seohyeon Kim、Min-Soo Kim（通讯作者），均来自 KAIST。</p>
+<p><strong>发表信息：</strong>作者版本明确写明已被 ACM SIGMOD International Conference on Management of Data 2026 接收；当前 PDF 为 arXiv:2602.20748v1，日期为 2026-02-24，共 16 页、18 幅图。</p>
+<p><strong>研究领域：</strong>图数据库、正则路径查询、合取正则路径查询、GPU 图计算、查询优化、异构 CPU–GPU 系统。</p>
+
+<div class="box key"><strong>一句话抓住全文：</strong>cuRPQ 用“分段推进的 GPU DFS”解决任意长度路径，用“按需小位图池”压缩 visited set，再让 GPU 搜索路径、CPU 同时把海量结果整理成可复用的 LGF，从而在有限显存下同时支持 RPQ 和 CRPQ。</div>
+
+<div class="box warn"><strong>阅读身份说明：</strong>下文把三类话分开：①“论文明确说明”表示正文或图表直接给出；②“作者声称”表示作者的解释或结论；③“分析”表示基于论文证据作出的审稿式判断。凡论文未给出实现细节、证明或数据，均写为“论文中未说明”。</div>
+
+<h2>目录与建议阅读顺序</h2>
+<ol class="toc">
+  <li><a href="#quick">十分钟主线</a></li>
+  <li><a href="#basic">基础概念与问题定义</a></li>
+  <li><a href="#background">研究背景、既有方法与三项挑战</a></li>
+  <li><a href="#prelim">WavePlan 与 LGF</a></li>
+  <li><a href="#method">三项核心方法</a></li>
+  <li><a href="#architecture">系统架构与算法流程</a></li>
+  <li><a href="#innovation">贡献与创新性判断</a></li>
+  <li><a href="#experiment">实验设计、结果与审稿式分析</a></li>
+  <li><a href="#deploy">部署、开源与复现</a></li>
+  <li><a href="#limits">局限、问题与可能失效场景</a></li>
+  <li><a href="#ideas">进一步研究 IDEA</a></li>
+  <li><a href="#evaluation">整体评价、复现路线与检查题</a></li>
+</ol>
+
+<h2 id="quick">一、十分钟主线：先把整篇论文串起来</h2>
+
+<p>RPQ 要找的是：图中哪些起点与终点之间，至少存在一条路径，使沿途边标签组成的字符串满足给定正则表达式。例如 <code>abc*</code> 表示先走一条 a 边，再走一条 b 边，最后走零条或多条 c 边。CRPQ 则把多个 RPQ 条件用共享变量连接起来，寻找同时满足全部条件的子图模式。</p>
+
+<p>GPU 有大量并行计算单元，直觉上很适合让许多起点同时搜索。然而真正困难的不是“把 CPU 代码搬到 GPU”，而是三个资源与执行顺序问题：</p>
+<ol>
+  <li><strong>怎样搜得全？</strong>普通 GPU DFS 为节省内存会限制最大深度，但任意长度 RPQ 可能需要继续走；DFS 又可能先钻进很长的分支，因此会浪费资源甚至漏答案。</li>
+  <li><strong>怎样记得省？</strong>每个起点都要维护 visited set。若给每个起点预留整个“图顶点 × 自动机状态”的位图，并发起点一多，显存迅速耗尽。</li>
+  <li><strong>怎样存得下并继续用？</strong>全点对 RPQ 可能产生数十亿乃至万亿个结果对。CRPQ 还要把这些结果作为后续连接的输入，不能只是无序地倒到 CPU 内存中。</li>
+</ol>
+
+<p>cuRPQ 的对应解法是：</p>
+<pre>挑战 1：路径可能任意长、普通 DFS 可能漏解
+    → Hop-Limited Level-Wise DFS：每次在固定 static-hop 内做 DFS，走到边界后用 checkpoint 继续下一段。
+
+挑战 2：每个起点的 visited set 太大
+    → On-Demand Segment Pooling：只给当前确实会访问的局部状态分配小位图 segment，用完归还池中。
+
+挑战 3：RPQ 结果巨大且 CRPQ 需要复用
+    → Concurrent Exploration–Materialization / BIM：GPU 继续搜索，CPU 同时分批把结果构造成 LGF slices。</pre>
+
+<p>最终，多个 RPQ atom 的结果被组织成 LGF，再由已有工作 [66] 的 WCOJ 方法完成 CRPQ 连接。实验中，cuRPQ 完成了所有主要 RPQ/CRPQ 查询，包括产生 2.4 万亿结果对的查询；作者报告相对代数基线最高 4,945×、相对自动机基线最高 269×。</p>
+
+<h2 id="basic">二、基础概念与问题定义</h2>
+
+<h3>2.1 带标签有向图</h3>
+<p>论文把数据图写为：</p>
+<pre>G = (V, E, L)</pre>
+<ul>
+  <li><code>V</code>：顶点集合，例如人、帖子、机构。</li>
+  <li><code>E</code>：有向边集合，例如“朋友”“回复”“工作于”。</li>
+  <li><code>L</code>：标签函数，给顶点和边分配标签。<code>L(v_i)</code> 是顶点标签，<code>L(v_i,v_j)</code> 是边标签。</li>
+</ul>
+
+<h3>2.2 RPQ：正则路径查询</h3>
+<p>定义 2.1 可写为：</p>
+<pre>RPQ:  x --ρ--> y
+
+Answer(ρ) = { (x,y) ∈ V×V |
+              存在从 x 到 y 的路径 p，且 p 的边标签序列匹配正则表达式 ρ }</pre>
+
+<p><strong>直观例子：</strong>知识图谱中有“小明 --朋友→ 小红 --工作于→ 实验室 A”。查询 <code>x --朋友·工作于--> y</code> 会返回 <code>(小明, 实验室 A)</code>。</p>
+
+<p><strong>“不同的顶点对”不是翻译错误。</strong>它表示结果按 <code>(起点,终点)</code> 去重。即使小明到实验室 A 有十条不同合法路径，只返回一次 <code>(小明,实验室 A)</code>。论文采用的是<strong>可达性/点对语义</strong>，不是列举所有路径，也不是计算路径条数。</p>
+
+<p><strong>Kleene star（*）包含零次。</strong>例如 <code>c*</code> 表示走 0、1、2……条 c 边；零次对应空串 ε，所以在没有额外限制时，顶点可通过长度为 0 的路径到达自身，即可能包含 <code>(v,v)</code>。论文图 1 的 Q1=<code>abc*</code> 中，<code>c*</code> 的零次只表示走完 ab 后可以立刻结束，不代表整个 <code>abc*</code> 可以一条边都不走。</p>
+
+<h3>2.3 CRPQ 与 CQ</h3>
+<p><strong>CQ（Conjunctive Query，合取查询）</strong>是多个基本关系条件通过共享变量“并且”在一起的图模式匹配。例如：</p>
+<pre>Q(x,y,z) := Friend(x,y) AND WorkAt(y,z)</pre>
+<p>这要求同一个 <code>y</code> 同时满足两个条件。CRPQ 把 CQ 的普通边条件推广成正则路径条件：</p>
+<pre>Q(x,y,z) := RPQ_朋友*(x,y) AND RPQ_工作于(y,z)</pre>
+
+<p>论文定义 2.2 中，CRPQ 的答案是映射 <code>f: V_q → V</code>，并同时满足：</p>
+<ol>
+  <li>查询顶点与被映射的数据顶点标签一致：<code>L_q(u)=L(f(u))</code>。</li>
+  <li>对查询图中的每条正则边 <code>x --ρ--> y</code>，数据图中都存在从 <code>f(x)</code> 到 <code>f(y)</code>、标签序列匹配 ρ 的路径。</li>
+</ol>
+<p><strong>同态（homomorphism）</strong>允许不同查询变量映射到同一个数据顶点，除非查询额外要求 distinct。论文图 11 的 CQ4、CQ5 用虚线标出一对必须映射到不同数据顶点的变量。</p>
+
+<h3>2.4 正则表达式符号</h3>
+<table>
+  <tr><th>写法</th><th>含义</th><th>例子</th></tr>
+  <tr><td><code>ab</code></td><td>连接：先 a 后 b</td><td>朋友 → 工作于</td></tr>
+  <tr><td><code>a+b</code></td><td>二选一</td><td>朋友或同事</td></tr>
+  <tr><td><code>a?</code></td><td>零次或一次</td><td>可选地走一条 a 边</td></tr>
+  <tr><td><code>a*</code></td><td>零次或多次</td><td>任意长度朋友链，也允许原地不动</td></tr>
+</table>
+
+<h3>2.5 自动机、乘积图与 visited set</h3>
+<p>自动机把“正则表达式匹配到了哪一步”编码成状态。以 <code>abc*</code> 为例：</p>
+<pre>q0 --a--> q1 --b--> q2
+                     ↑
+                     └--c-- q2
+
+q0：尚未匹配 a；q1：已经匹配 a，下一步需 b；q2：已匹配 ab，是终态，还可继续读 c。</pre>
+
+<p>搜索状态不能只记数据顶点 <code>v</code>，而必须记 <code>(v,q)</code>：同样到达 v，处在 q1 与 q2 时，下一步允许走的边不同。把数据图顶点和自动机状态组合起来，就得到概念上的<strong>乘积图</strong>。</p>
+
+<div class="box warn"><strong>最容易误解之处：</strong>不是“有自动机就不会重复”。自动机只判断标签序列是否合法；真正合并重复搜索的是 visited set。对每个原始起点 s，系统记录访问过的 <code>(v,q)</code>。多条路径若到达同一个 <code>(v,q)</code>，后续行为完全相同，因此只需从该状态继续一次。若到达同一 v 但自动机状态不同，则不能合并。</div>
+
+<h3>2.6 Join 与 WCOJ</h3>
+<p>CRPQ 通常先算每个 RPQ atom，再按共享变量连接。普通二元 join 可能先产生巨大中间表；WCOJ（Worst-Case Optimal Join，最坏情况最优多路连接）按变量 matching order 同时利用多个关系的约束。例如顺序 <code>x ≺ y ≺ z</code> 表示先枚举 x，再寻找兼容的 y，最后寻找同时满足全部关系的 z。WCOJ 本身不是本文提出，cuRPQ 使用的是文献 [66] 的 GPU WCOJ/CQ 处理方法。</p>
+
+<h2 id="background">三、背景、已有方法与三项挑战</h2>
+
+<h3>3.1 两类传统 RPQ 方法</h3>
+<table>
+  <tr><th>方法</th><th>怎么做</th><th>优点</th><th>主要问题</th></tr>
+  <tr><td>代数方法</td><td>用关系表和 α-operator / WITH RECURSIVE 反复 join、union、distinct，直到不动点</td><td>容易结合连接顺序、物化视图等数据库优化</td><td>传递闭包和中间关系可能爆炸；CPU 内存和计算开销很高</td></tr>
+  <tr><td>自动机方法</td><td>图遍历与自动机状态转移同时进行，到终态输出点对</td><td>可以流水式传播结果，不必先完整物化每一步关系</td><td>每个起点需要 visited set；GPU 上的深度限制和结果复用困难</td></tr>
+</table>
+
+<p><strong>传递闭包</strong>回答“经过任意多步后谁能到达谁”。代数法计算 <code>c*</code> 时，从一跳 c 边开始，每轮通过 join 多扩展一跳，把新点对 union 进累计结果，直到没有新点对，即达到<strong>不动点</strong>。</p>
+
+<h3>3.2 三项挑战</h3>
+<h4>挑战 1：有限深度下的 DFS 会慢，也可能漏答案（第 3 节）</h4>
+<p>GPU 显存和共享内存有限，大图通常分片加载，因此一次遍历不能无限深。DFS 内存较省，但会优先深入某一分支，不能保证先找到短路径。图 1 中 <code>(v0,v9)</code> 有 4-hop 合法路径，但按顶点 ID 的朴素 DFS 可能先走 6-hop 路径。若深度、已加载 slices 或 DFS 栈达到限制，其他较短合法分支可能没被完整处理。</p>
+<p><strong>论文明确指出：</strong>实验中 BFS 在 5 hops 内完成，而受 GPU/共享内存约束的 DFS 即使上限为 40 hops 仍有错误。这里“DFS 走长路径”不是绝对每次随机选到长路径，而是其搜索顺序倾向沿当前分支深入，不能保证短路径优先。</p>
+
+<h4>挑战 2：visited set 吞噬显存并限制并行度（第 3 节）</h4>
+<p>传统位图每个起点的最低空间为：</p>
+<pre>memory_per_start = |V| × |Q| / 8 bytes</pre>
+<p><code>|V|</code> 是图顶点数，<code>|Q|</code> 是自动机状态数。LDBC SF=10、Q4 中 <code>|V|=35.5M</code>、<code>|Q|=5</code>，每个起点约需 22.2 MB。GPU 若想并发数千起点，预分配全局位图就不可行。于是矛盾是：GPU 需要更多并发起点，但更多起点意味着更多 visited set，反而让计算单元因显存不足而闲置。</p>
+
+<h4>挑战 3：全点对结果爆炸使 CRPQ 难以执行（第 3 节）</h4>
+<p>全点对 RPQ 输出所有可达点对。在一个 n 个顶点彼此可达的强连通区域中，结果可能接近 <code>n²</code>。把无序结果简单 spill 到 CPU，只解决“先放哪儿”，没有解决“怎样组织成 GPU 后续可直接读取的图结构”。若在 GPU 中统一转换，可能 OOM；若 GPU 搜完后再由 CPU 统一转换，GPU 会空闲。</p>
+
+<h3>3.3 问题性质的三层区分</h3>
+<ul>
+  <li><strong>论文明确指出：</strong>GPU 深度受限、visited set 随并发起点增长、RPQ 结果物化会造成显存/主存压力。</li>
+  <li><strong>作者隐含假设：</strong>查询以点对可达性语义为目标；图可预处理为 LGF；CPU 有足够空间接收物化后的压缩 slices；按起点 ID 排序的批次可以为增量物化提供“完成边界”。</li>
+  <li><strong>本文分析：</strong>论文的本质贡献不是提出新的 RPQ 语义或新连接理论，而是把遍历调度、状态内存与结果生命周期统一设计成可在固定 GPU 缓冲区下运行的异构流水线。</li>
+</ul>
+
+<h2 id="prelim">四、WavePlan 与 LGF：理解方法前必须分清的结构</h2>
+
+<h3>4.1 WavePlan（第 2.3 节）</h3>
+<p>WavePlan [87] 是已有的执行计划表示，不是 cuRPQ 提出。它保留自动机流水执行，同时允许物化子 RPQ、改变探索方向和复用中间结果：</p>
+<ul>
+  <li><strong>A0 正向计划：</strong>从表达式开头沿 out-edge 执行。</li>
+  <li><strong>A1 reverse plan：</strong>从另一端沿 in-edge 反向执行；当候选终点比起点少时可能更省。</li>
+  <li><strong>A2 loop-cache：</strong>先物化可复用的循环子 RPQ，再把结果当作边用于后续探索。</li>
+  <li><strong>A3/A4 start-in-the-middle：</strong>先计算表达式中更有选择性的中间段，再与左右部分连接。</li>
+</ul>
+<p>图 18(a) 说明执行计划选择非常重要：SF=1、Q5 上 A0 为 83.0 秒，而修改后的 A3(A5) 为 2.6 秒，差约 32×。论文展示了多种计划的差异，但<strong>没有给出自动选择最优计划的成本模型公式</strong>。</p>
+
+<h3>4.2 LGF（第 2.4 节）</h3>
+<p>LGF（Labeled Grid Format，带标签网格格式）来自已有工作 [66]。其层次是：</p>
+<pre>一种边标签 → 一个 Grid
+Grid 按源顶点范围 × 目标顶点范围划分 → 多个 Block
+过大的 Block 递归四分 → 多个大小不超过阈值 θ 的 Slice</pre>
+
+<table>
+  <tr><th>概念</th><th>是什么</th><th>用途</th></tr>
+  <tr><td>Grid</td><td>同一种边标签的边集合</td><td>自动机当前要 b 边时，只访问 b-grid</td></tr>
+  <tr><td>Block</td><td>共享源标签、目标标签、边标签的逻辑区域</td><td>按源/目标范围快速裁剪</td></tr>
+  <tr><td>Slice</td><td>block 过大后得到的物理小分区，内部存实际边</td><td>控制单次加载大小，可逐片装入 GPU</td></tr>
+  <tr><td>GridMap(x,y,z)</td><td>x=源 block row，y=目标 block column，z=边标签 grid</td><td>定位 block/slices</td></tr>
+  <tr><td>out/in slices</td><td>按起点查终点／按终点反查起点的两套结构</td><td>支持正向与反向计划</td></tr>
+</table>
+
+<p>候选 slice 的连接性用父 slice 的 <code>dst-range</code> 与下一 slice 的 <code>src-range</code> 是否重叠作预筛选。重叠只表示<strong>可能</strong>连接，真正遍历时仍需检查具体顶点。论文强调这些范围依据 slice 内实际出现的顶点预计算，而不是粗糙的整个 block 边界。</p>
+
+<div class="box key"><strong>最关键的层级区分：</strong>slice 是装实际图边的数据盒子；RPQ traversal tree 是本次查询临时生成的“slice 访问路线图”；TG 是共享起点范围的一组路线；batch 是一个 TG 中本次并发处理的具体起点子集；sub-TG 是 TG 太大时按路线切出的可装入显存的小任务；segment 不是图数据，而是记录 visited/checkpoint/bridge 状态的小位图。</div>
+
+<h2 id="method">五、论文方法：三个模块逐步讲清</h2>
+
+<h3>5.1 总体输入—处理—输出</h3>
+<p><strong>输入：</strong>磁盘上的 LGF 带标签图，以及 RPQ/CRPQ 查询。</p>
+<p><strong>处理：</strong>查询被解析为自动机/WavePlan；构建 slice 层面的 traversal tree 和 TG；GPU 按 batch 探索真实顶点路径；segment pool 记录必要状态；GPU 结果缓冲区满时把结果交给 CPU，CPU 增量构造 LGF；CRPQ 最后执行 WCOJ。</p>
+<p><strong>输出：</strong>RPQ 的 distinct 起终点对，或同时满足所有 RPQ atoms 的 CRPQ 变量映射。</p>
+
+<h3>5.2 模块一：Hop-Limited Level-Wise DFS（第 4 节）</h3>
+
+<h4>基本思想</h4>
+<p>它不是把 static-hop 从 3 改成 6、9，而是每次固定只规划/处理 3 跳：先 0–3 跳；边界仍可继续时，从 checkpoint 接着处理 3–6 跳；必要时再处理 6–9 跳。TG 内部仍是 DFS，TG 之间按层次逐段推进，因此兼顾 DFS 较小内存与类似 BFS 的短路径优先推进。</p>
+
+<h4>Base phase：基础阶段</h4>
+<ol>
+  <li>从自动机初态开始，按转移要求的边标签选择候选 slices。</li>
+  <li>只有标签匹配、且父 slice 的 dst-range 与候选的 src-range 可连接时，才加入 RPQ traversal tree。</li>
+  <li>树节点保存“slice + 到达的自动机状态”，据此判断是否到达终态。</li>
+  <li>根 slices 若拥有同一 block row ID，就可能共享起点范围，其子树被合成一个 TG。</li>
+  <li>对 TG 根 slices 的有序源顶点数组做 k-way merge，得到去重后的实际起点，再按固定 batch size 分批。</li>
+  <li>每个起点映射到一个 GPU thread block；在候选 slice 路线上执行真实顶点级 DFS。</li>
+</ol>
+
+<p><strong>图 5 例子：</strong>查询 <code>abc*</code>。S0、S1、S2 的 block row ID 都是 0，合成 TG0；S3 属于另一源范围，形成 TG1。TG0 的根源集合分别为 S0={v0}、S1={v2}、S2={v0}。batch size=1 时，k-way merge 得到起点顺序 {v0,v2}。batch 0 处理 v0：使用确实含 v0 出边的 S0、S2，跳过 S1；但会把 v0 在这两棵相关分支中能得到的结果全部处理完，不是得到第一个合法结果就停止。随后 batch 1 才处理 v2，此时主要使用 S1。</p>
+
+<h4>Expansion phase：扩展阶段</h4>
+<p>定义 4.1：对原始起点 s，<strong>checkpoint set</strong> 是在父 TG 的 static-hop 边界所到达的顶点集合，它是下一段搜索的 frontier。每个可继续的边界叶节点生成 expansion-TG；它继承父任务的原始起点，不再重新选起点，而从 checkpoint 继续路径探索。扩展可以递归进行。</p>
+
+<p>图 5 中，v0 经 S11 在边界到达 {v11,v13}，成为 checkpoint；c 自循环和范围重叠允许生成 TG2。TG2 从 {v11,v13} 继续，发现 v13→v9，从而得到结果 (v0,v9)。再次到达 v12、v10 时，因为相同乘积状态已访问而跳过。</p>
+
+<h4>Traversal queue</h4>
+<p>队列项保存 TG ID、batch ID、depth、start-vertex ID range；深度越大优先级越高，同深度按 TG ID。图 5 的六轮顺序为：</p>
+<pre>TG0^(0) → TG2^(0) → TG0^(1) → TG3^(0) → TG1^(0) → TG4^(0)</pre>
+<p>优先处理深层扩展还有一个后续好处：与其相关的 visited/checkpoint segments 能更快结束生命周期并归还池中。</p>
+
+<h3>5.3 模块二：On-Demand Segment Pooling（第 5 节）</h3>
+
+<p>GPU 预先分配一个固定 segment buffer，再切成多个宽度等于 block-level width 的小 bitmap。空闲 segment 放入 pool；TG 执行时领取，完成且不再依赖时归还。它避免为每个起点预分配覆盖整个乘积图的巨型位图。</p>
+
+<h4>Visited segment（第 5.1 节）</h4>
+<p>visited segment 的查找键为：</p>
+<pre>(starting vertex ID, automaton state, column ID)</pre>
+<p>当前到达的具体顶点编码成该 column 范围内的 bit。因此完整语义仍等价于“原始起点 + 当前顶点 + 自动机状态”。拥有相同键的 traversal-tree 节点共享 segment。图 6 中 S9/S10 同属 column 2 且状态相同，共享 segment 2；S0/S7 即使 column 相同，但自动机状态不同，不能共享。</p>
+<p>visited segment 必须保留到 TG 及其所有衍生 expansion-TGs 完成，不能父 TG 一结束就释放，否则扩展段无法识别之前访问过的状态。</p>
+
+<h4>Checkpoint segment（第 5.2 节）</h4>
+<p>它把 static-hop 边界 frontier 保存为 bitmap，并交给 expansion-TG。图 6 中 segment 4 的第 2、4 位代表 {v11,v13}。若某叶节点下一跳没有候选 slice，则不分配 checkpoint segment。单源查询每个叶节点一个；全点对查询最多每叶节点每 batch 起点一个。</p>
+
+<h4>Bridge segment（第 5.3 节）</h4>
+<p>若整个 TG 的 slices 放不进 input buffer，或所需 segments 超过 pool，系统沿 root–leaf 路线切为多个 sub-TGs；共享祖先可能作为计划节点复制。切分产生两个问题：</p>
+<ol>
+  <li>同一起点可能出现在多个 sub-TG：相关 visited segments 必须保留到这个起点的所有 sub-TGs 完成。系统按 start-range 升序安排，使同一起点的任务相邻执行后尽快释放。</li>
+  <li>后一 sub-TG 重走共享边界时，visited 可能把入口提前挡住：这些共享节点叫 cut set。bridge segment 保存前一 sub-TG 在 cut set 实际到达的允许顶点，后一 sub-TG 即使看到 visited 标记，也能按 bridge 中的 bits 从正确入口继续。</li>
+</ol>
+<p>图 7 中 sub-TG0 和 sub-TG1 的 cut set 为 {S0,S5}；bridge 7 保存 S0 到达的 {v1,v3}，bridge 8 保存 S5 到达的 {v10,v12}。一句话：<strong>checkpoint 跨越“跳数边界”，bridge 跨越“显存切分边界”。</strong></p>
+
+<h3>5.4 模块三：并发探索—物化与 BIM（第 6 节）</h3>
+
+<h4>物化到底是什么</h4>
+<p>这里的 materialization 不只是把结果从 GPU 拷到 CPU，而是把无序点对 <code>(s,t)</code> 正式整理成有 GridMap、blocks、slices 和邻接索引的 LGF“结果图”，使它能被 CRPQ/WCOJ 或后续 RPQ 复用。</p>
+
+<h4>UR buffer 与 BIM（第 6.1 节）</h4>
+<p>所有 blocks 的结果先进入统一 RPQ Results buffer（UR buffer）。UR 被切成小 chunks，每个线程顺序写自己的 chunk；满后领新 chunk；无空闲 chunk 时 kernel 暂停，把数据 D2H 传到主存，再恢复。这样 GPU 结果内存保持固定。</p>
+
+<p>BIM（Batch-Incremental Materialization，批次增量物化）利用起点 ID 有序批次，做到“某段起点已处理完，就知道以后不会再出现属于该段的新结果”，于是可以提前完成对应 slices：</p>
+<ol>
+  <li>把 UR 中结果从 GPU 传到 CPU。</li>
+  <li>CPU 判断每个结果属于哪个 block，写入容量为 θ 的 temporary slice buffer；缓冲区满时递归四分并重分配结果。</li>
+  <li>某 slice 的起点范围探索完成后，把临时缓冲区正式物化为 slice 并释放临时空间。</li>
+</ol>
+
+<p>使用两个 UR buffers 交替：buffer 0 满后 CPU 异步处理，GPU 改写 buffer 1；然后反向轮换。图 8 展示了这一双缓冲流水线。</p>
+
+<p><strong>为什么 UR buffer 不是越大越好？</strong>大缓冲区减少暂停和传输次数，但一次送到 CPU 的结果覆盖更多 blocks，导致更多 temporary slice buffers 同时活跃。CPU 写入会在许多相距较远的内存区域之间跳转，缓存行频繁被换出，局部性下降，所以 8 GB 的同步配置反而从约 293.7/294.5 秒上升到 328.0 秒；异步 BIM 对 1–8 GB 较稳定，约 228.8–232.2 秒。</p>
+
+<h4>CRPQ、方向与 WavePlan（第 6.2 节）</h4>
+<p>WCOJ 的变量 matching order 决定访问方向：已知 x 查 y 需要 out slices；已知 y 反查 x 需要 in slices。执行计划预先判断每个 RPQ atom 需要一个方向还是两个方向。</p>
+
+<div class="box key"><strong>“探索一次还是物化两次”的统一解释：</strong>若同一个 RPQ atom 在 WCOJ 中同时需要正向和反向索引，GPU 只做一次路径探索，但物化阶段可从同一批结果生成两套物理 slices。若 start-in-the-middle 的中间结果不能按最终起点顺序确认，BIM 不能直接双向增量构造，系统先完整得到并单方向物化子 RPQ，再做 slice transpose。一次探索、两套物化，与单向物化后转置，是两种不同计划场景。</div>
+
+<p><strong>Start-in-the-middle 例子：</strong>完整路径为 <code>x --a--> m --bc*--> y</code>。系统先算较有选择性的 <code>(m,y)</code>，再转置为按 y 查 m 的结构，与 <code>a(x,m)</code> 连接，最后得到 <code>(x,y)</code>。因为计算 bc* 时还不知道最终 x，不能按最终起点 x 宣布某段结果完成，这正是 BIM 不能直接用于该计划的原因。</p>
+
+<h2 id="architecture">六、系统架构与算法 1</h2>
+
+<p>图 10 分三层：</p>
+<ol>
+  <li><strong>Query Interpretation Layer：</strong>解析 RPQ/CRPQ，生成自动机型执行计划。</li>
+  <li><strong>Execution Engine：</strong>TG manager 构建/调度 TG；segment manager 分配状态位图；GPU 探索；CPU 并发物化。</li>
+  <li><strong>Data Access Layer：</strong>从磁盘按需访问 LGF slices。</li>
+</ol>
+
+<p>算法 1 的完整流程：</p>
+<pre>for 每个 RPQ atom（论文实现中顺序处理）:
+    生成 base-TGs，并放入 traversal queue
+    while queue 非空:
+        取优先级最高的 TG
+        把所需 slices 加载到 GPU input buffer
+        按需分配 visited/checkpoint/bridge segments
+        启动 GPU path-exploration kernel
+        UR buffer 满时：CPU 异步物化，GPU 换另一 buffer 继续
+        若需越过 static-hop：生成 expansion-TGs 并入队
+        生命周期结束时释放 segments
+if 查询是 CRPQ:
+    对已物化 slices 执行 WCOJ-based CQ kernel</pre>
+
+<p>每个起点映射一个 GPU thread block；block 内线程协同处理邻接表，并尽量合并访问目标顶点。hop-limited traversal tree 足够小，可放 shared memory，减少随机 global-memory 访问。CPU 保存 traversal queue、segment table、temporary/materialized slices；GPU 保存固定大小的 input、segment、UR buffers。论文报告 SF=10/Q4 的 traversal queue 最多 34 项、仅数 KB；segment table 为数 MB。三个 GPU buffer 预分配，执行期间避免额外 GPU 动态分配。</p>
+
+<h2 id="innovation">七、贡献与创新性判断</h2>
+
+<h3>创新 1：Hop-Limited Level-Wise DFS</h3>
+<ul>
+  <li><strong>新内容：</strong>static-hop 内 DFS，边界用 checkpoint 和 expansion-TG 分段延伸。</li>
+  <li><strong>解决：</strong>普通 GPU DFS 深度受限与短路径发现次序差的问题。</li>
+  <li><strong>证据：</strong>表 5 中 HL-DFS 在所有测试 static-hop 下错误率 0；Naive-DFS 即使上限 40 仍漏 7.1%。</li>
+  <li><strong>判断：</strong>方法/调度创新，核心是 GPU 可承受的分段搜索与状态连续性组合，不是新的自动机理论。</li>
+  <li><strong>可复现性：</strong>概念清楚，但 traversal-tree 生成、kernel 栈布局和并发细节不足，工程复现中等偏难。</li>
+</ul>
+
+<h3>创新 2：On-Demand Segment Pooling</h3>
+<ul>
+  <li><strong>新内容：</strong>按查询实际访问的局部 column/state 分配位图，并统一管理 visited、checkpoint、bridge 生命周期。</li>
+  <li><strong>解决：</strong>全局 visited bitmap 限制 GPU 并发起点数；sub-TG 切分后的连续性。</li>
+  <li><strong>证据：</strong>图 13(b) 中 cuRPQ 并发 4,096 起点，Q4 visited 内存比并发 64 起点的 Ring-RPQ 低 180×；逻辑需求超过 20 GB 时仍通过 sub-TG 控制在 buffer 上限内。</li>
+  <li><strong>判断：</strong>内存管理/系统工程创新；visited 位图、内存池本身已有，但三类 segment 与 TG 生命周期的组合有针对性。</li>
+  <li><strong>可替代性：</strong>可用压缩 bitmap、哈希 visited 或统一虚拟内存替代局部组件，但 checkpoint/bridge 的语义仍需解决。</li>
+</ul>
+
+<h3>创新 3：Concurrent Exploration–Materialization / BIM</h3>
+<ul>
+  <li><strong>新内容：</strong>利用起点有序批次确定完成边界，让 CPU 边接收边构造 LGF，GPU 通过双 UR buffer 继续搜索。</li>
+  <li><strong>解决：</strong>海量无序结果无法在 GPU 内统一转换，CPU 后处理又使 GPU 空闲的问题。</li>
+  <li><strong>证据：</strong>图 16(b) 峰值主存最高降低 2×；表 8 的 CPU–GPU overlap ratio 为 64.8%–98.8%；图 17(b) 异步相对同步最高约 1.4×。</li>
+  <li><strong>判断：</strong>异构流水线和增量物化方法创新；chunked UR buffer 借鉴 [65]，LGF/WCOJ 借鉴 [66]，新意在完成边界、递归临时 slice 和重叠执行的整合。</li>
+  <li><strong>复现性：</strong>最难，涉及 CUDA kernel 暂停/恢复、D2H streams、CPU cache 局部性和 LGF 构建。</li>
+</ul>
+
+<div class="box review"><strong>贡献是否成立？</strong>三项贡献在实验中各有对应证据，整体成立；但论文更像强系统/工程创新，而不是改变 RPQ 理论复杂度。尤其 WCOJ、WavePlan、LGF、DFS kernel 基础、UR chunking 均继承已有工作；真正原创部分是围绕 GPU 固定内存预算重新设计它们之间的调度、状态和物化边界。</div>
+
+<h2 id="experiment">八、实验设计、结果与判断</h2>
+
+<h3>8.1 数据集、查询、平台</h3>
+<table>
+  <tr><th>数据集</th><th>性质</th><th>规模</th></tr>
+  <tr><td>LDBC SNB SF=1</td><td>合成社交网络；12 顶点标签、15 边标签</td><td>4.0M 顶点，22.4M 边</td></tr>
+  <tr><td>LDBC SNB SF=10</td><td>同上</td><td>35.5M 顶点，219.4M 边</td></tr>
+  <tr><td>StackOverflow Span=6M</td><td>真实数据；3 顶点标签、3 边标签</td><td>22.1K 顶点，433.9K 边；6M=6 个月</td></tr>
+  <tr><td>StackOverflow Span=1Y</td><td>真实数据</td><td>46.6K 顶点，1.3M 边；1Y=1 年</td></tr>
+</table>
+
+<p>RPQ 查询（表 2）：Q1 <code>a*</code>；Q2 <code>a?b*</code>；Q3 <code>ab*</code>；Q4 <code>abcd</code>（唯一非递归）；Q5 <code>abc*</code>；Q6 <code>ab*c</code>；Q7 <code>(a1+…+ak)b*</code>；Q8 <code>a*b*</code>；Q9 <code>ab*c*</code>；Q10 <code>(a1+…+ak)*</code>。作者引用 [15] 称九种递归模式覆盖 Wikidata 日志中超过 99% 的递归 RPQ；这不是本文重新统计的结果。LDBC 只有两种适合递归的边，故 Q8–Q10 在 LDBC 上省略，但在 StackOverflow 上测试。</p>
+
+<p>CRPQ 使用从 LSQB 改造的 CQ1–CQ5（图 11），在 LDBC SF=1/10 上测试；作者将部分普通边换成传递闭包。论文没有在 StackOverflow 上做 CRPQ。</p>
+
+<p><strong>硬件：</strong>双 AMD EPYC 7302（每颗 16 核，共 32 物理核），1 TB DDR4-2933，4×6.4 TB PCIe SSD RAID0，NVIDIA A100 80 GB。cuRPQ 默认只给三类主 GPU buffers 共 24 GB：input 2 GB、segment 20 GB、UR 2 GB。Ubuntu 20.04.02、g++ 7.5、CUDA 11.6。</p>
+
+<h3>8.2 基线与公平性</h3>
+<table>
+  <tr><th>系统</th><th>处理范式</th><th>设备/存储</th><th>CRPQ</th></tr>
+  <tr><td>DuckDB 1.2.2</td><td>代数</td><td>CPU，disk-based</td><td>支持</td></tr>
+  <tr><td>Umbra 30b000783</td><td>代数</td><td>CPU，disk-based</td><td>支持</td></tr>
+  <tr><td>Ring-RPQ</td><td>自动机</td><td>CPU，in-memory</td><td>不支持</td></tr>
+  <tr><td>cuRPQ</td><td>自动机</td><td>GPU，disk-based LGF</td><td>支持</td></tr>
+</table>
+
+<p>Ring-RPQ 原实现不支持并行，作者修改为不同 CPU core 独立处理不同起点。除 Ring-RPQ 外，各系统执行前清空内存/OS cache；Ring-RPQ 预先把整图放内存，且不计 SSD→主存加载时间。因此其比较不是完全相同的端到端范围，但这一例外反而对 Ring-RPQ 有利。CPU 基线可用全部 CPU 核和 1 TB 内存；cuRPQ 使用 A100，异构硬件的价格/能耗未比较。</p>
+
+<p>Virtuoso、Blazegraph、TigerGraph 因 all-pairs 路径增长和运行过慢未进主要对比；Kùzu、HeavyDB、RAPIDS 不支持传递闭包。作者另在 SF=0.1 的小批量实验加入部分系统。基线覆盖了较强的代数与自动机代表，但缺少其他专门 GPU RPQ 系统的原因正是作者声称此前没有此类工作。</p>
+
+<h3>8.3 结果规模（表 3）</h3>
+<table>
+  <tr><th>SF</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Q5</th><th>Q6</th><th>Q7</th></tr>
+  <tr><td>1</td><td>105.6M</td><td>1.2B</td><td>1.0B</td><td>0.5M</td><td>4.2B</td><td>137.1M</td><td>39.4B</td></tr>
+  <tr><td>10</td><td>4.9B</td><td>53.2B</td><td>48.3B</td><td>3.6M</td><td>72.2B</td><td>930.7M</td><td>2.4T</td></tr>
+</table>
+<p>M=百万，B=十亿，T=万亿。SF=10/Q7 的 2.4T 说明论文压力重点不只是输入图规模，更是输出规模。</p>
+
+<h3>8.4 RPQ 主要性能（图 12）</h3>
+<table>
+  <tr><th>数据</th><th>cuRPQ Q1–Q7（秒）</th><th>补充 Q8–Q10</th></tr>
+  <tr><td>LDBC SF=1</td><td>0.5，1.1，1.1，0.1，2.6，0.2，6.2</td><td>未测试</td></tr>
+  <tr><td>LDBC SF=10</td><td>27，58，58，0.4，153，1.5，1066</td><td>未测试</td></tr>
+  <tr><td>StackOverflow 6M</td><td>1.2，1.1，0.9，0.3，0.3，1.1，1.4</td><td>4.5，1.7，1.7</td></tr>
+  <tr><td>StackOverflow 1Y</td><td>4.8，5.1，3.8，1.1，1.8，5.9，6.2</td><td>20，9.1，7.6</td></tr>
+</table>
+
+<p>T.O.=超过 1 小时，O.O.M.=内存不足，W.A.=错误率超过 3%。cuRPQ 完成图 12 的全部查询。最高加速分别为：相对 DuckDB 4,945×（SF=1/Q6）、Umbra 115×（同一场景）、Ring-RPQ 269×（SF=1/Q7）。这些都是最佳个案，不代表平均加速。</p>
+
+<div class="box warn"><strong>论文内部不一致：</strong>第 8.2 节文字说 DuckDB 在 SF=1 的 Q5 和 Q7 OOM，但图 12(a) 给 Q5 画出约 117 秒，仅 Q7 标 OOM。论文未解释，引用时应明确写“正文与图表不一致，可能为查询编号或规模笔误”。</div>
+
+<p>Ring-RPQ 在 Q4/Q6/Q7 等出现 W.A.，作者归因于实现问题。由于部分基线结果不正确，对其速度的比较应谨慎。ground truth 具体由哪个系统或流程生成，论文中未详细说明。</p>
+
+<h3>8.5 HL-DFS 与 visited 内存验证（表 5、图 13）</h3>
+<p>SF=10/Q1 上，Naive-DFS 的 static-hop=2/5/10/20/40 时，错误率约 87.9%/35%/25%/15%/7.1%；HL-DFS 均为 0%。HL-DFS 的最大实际 hops 为 6/15/20/40/80，证明 static-hop 是每段长度，不是总路径上限。</p>
+<p>Naive-DFS 时间约 0.2/3.0/5.4/10.1/19.6 秒；HL-DFS 为 26.3/27.0/29.4/35.4/50.5 秒。朴素法“更快”是因为漏了答案，不能把它当成有效速度胜利。作者默认 static-hop=5。</p>
+<p>图 13(b)：Ring-RPQ 并发 64 起点时 visited 内存约 18 GB 且近似恒定；cuRPQ 并发 4,096 起点，Q4 约 0.1 GB，低 180×。Q5 的逻辑需求约 57.2 GB，Q7 约 21 GB，但通过 sub-TG/bridge 控制在 20 GB segment buffer 内。</p>
+
+<h3>8.6 小批量实验（图 14）</h3>
+<p>SF=0.1/Q1、起点数 1/64/128 时，cuRPQ 约 21/22/22 ms；DuckDB 约 16/112/203 ms；Umbra 32/55/70 ms；Ring-RPQ 33/78/115 ms。cuRPQ 单起点慢于 DuckDB，因为只激活一个 thread block；到 128 起点时达到约 9.2× 加速，说明它的优势依赖足够并行度。</p>
+<p>Kùzu/RAPIDS 因不支持闭包被限制为最多 4 hops，可能漏结果；Virtuoso 因缺少去重也限制为 4 hops；因此这些补充比较并非完全同语义。作者报告它们相对 cuRPQ 慢 11×–4,045×。</p>
+
+<h3>8.7 CRPQ 性能与内存（图 15、16）</h3>
+<table>
+  <tr><th>规模</th><th>系统</th><th>CQ1</th><th>CQ2</th><th>CQ3</th><th>CQ4</th><th>CQ5</th></tr>
+  <tr><td>SF=1</td><td>DuckDB</td><td>924</td><td>964</td><td>20</td><td>14</td><td>1382</td></tr>
+  <tr><td>SF=1</td><td>Umbra</td><td>19</td><td>19</td><td>4.9</td><td>2.0</td><td>176</td></tr>
+  <tr><td>SF=1</td><td>cuRPQ</td><td>2.2</td><td>3.4</td><td>0.6</td><td>1.2</td><td>7.6</td></tr>
+  <tr><td>SF=10</td><td>cuRPQ</td><td>231</td><td>253</td><td>17</td><td>23</td><td>456</td></tr>
+</table>
+<p>单位为秒。SF=10 上 DuckDB 仅 CQ3=148、CQ4=477 可完成；Umbra 仅 CQ3=79、CQ4=136 可完成，CQ1/CQ2/CQ5 OOM。cuRPQ 对 DuckDB 最高 420×（SF=1/CQ1），对 Umbra 最高 23.2×（SF=1/CQ5）；SF=10/CQ4 为 20.7× 与 5.9×。</p>
+
+<p>SF=10 峰值 CPU 主存（GB）：DuckDB 为 252/257/20/16/581；Umbra 在 CQ1/CQ2/CQ5 超过 1 TB 而 OOM，CQ3/4 为 28/18；cuRPQ 为 47/64/53/41/47。cuRPQ 在 CQ3/4 反而略高，因为维护尚未完成的 block-level temporary buffers。BIM 相对 bulk：CQ1 92.9→47.3 GB，CQ2 112.5→63.9 GB，CQ4 43.2→41.4 GB，最高约 2×。</p>
+
+<h3>8.8 GPU 利用率、流水线、参数与扩展性（表 6–8，图 17–18）</h3>
+<ul>
+  <li><strong>GPU 指标：</strong>Q1/Q2/Q3/Q6 的 active warps 46.1/45.8/45.9/38.2%；active threads 75.0/72.1/72.3/67.5%；DRAM throughput 0.3–0.8%；L2 hit 89.7–93.3%。作者据此称 workload 主要是 compute-dominant。分析：低 DRAM 吞吐也可能受不规则访问与延迟影响，单凭这些指标不足以完全证明计算受限，最好再有 roofline 或 stall breakdown。</li>
+  <li><strong>TG 并行性：</strong>SF=10/Q5 产生 1,423 TG、base fan-out 1,388；Span=1Y/Q8 深度 6、最大 30 hops，说明同时覆盖“宽”和“深”的搜索。</li>
+  <li><strong>BIM 重叠：</strong>CQ1 GPU=46.9s、CPU=205.75s、总=206.34s、overlap=98.8%；CQ3 为 7.78/2.75/8.75s、64.8%；CQ4 为 18.07/3.65/19.18s、69.6%。</li>
+  <li><strong>segment buffer：</strong>10/20/40/60 GB 时 Q5 约 177.9/153.4/148.7/143.4s。小缓冲导致更多 sub-TG/bridge；严重时临时减小 batch，降低并行度。</li>
+  <li><strong>UR buffer：</strong>异步 BIM 在 1–8 GB 约 228.8–232.2s；同步为 293.7–328.0s，异步最高约快 1.4×。过大 UR 激活更多临时 buffers，造成 CPU 分散写与 cache 效率下降。</li>
+  <li><strong>执行计划：</strong>Q5 的 A0/A1/A2/A3(A5)/A4 为 83.0/13.5/56.8/2.6/23.0s，计划差异达 32×。</li>
+  <li><strong>多 GPU：</strong>2 GPU 对 Q1/Q2/Q7 为 1.7/1.8/1.9×；3 GPU 为 2.4/2.5/2.9×。接近线性，但 Q1/Q2 有负载不均。</li>
+</ul>
+
+<h3>8.9 实验是否充分</h3>
+<p><strong>支持较充分的结论：</strong>系统能在固定 GPU buffer 下完成大输出 RPQ/CRPQ；三项核心模块分别有正确性/内存/流水线证据；计划选择、缓冲区、多 GPU 也有分析。</p>
+<p><strong>仍不足的方面：</strong>只有两个数据来源，CRPQ 只在 LDBC；主实验只有一种 GPU 架构 A100；没有能耗/成本、端到端 LGF 构建成本、更新维护成本、正式统计显著性或多次运行方差；ground truth 和部分实现细节不足；多 GPU 只到 3 张；未与不同 GPU 内存管理方案系统对比。</p>
+
+<h2 id="deploy">九、部署、开源与复现</h2>
+
+<p><strong>真实系统/设备：</strong>论文是在真实服务器、真实 CPU/GPU/SSD 上进行离线系统实验，不是仿真，也不是机器人/嵌入式设备部署。StackOverflow 是真实数据，LDBC 是合成基准；没有线上知识图谱服务、真实业务延迟、流式生产负载或用户研究。</p>
+
+<p><strong>开源：</strong>PDF 正文与元数据中未找到 cuRPQ 代码仓库、模型权重、项目主页或演示视频。本文不涉及训练模型和权重。数据集 LDBC SNB、StackOverflow 及部分基线是公开来源，但论文中未给出一键复现实验包。应写作“论文中未找到 cuRPQ 开源代码信息”，不能据此断言永远没有代码发布。</p>
+
+<p><strong>复现难度：高。</strong>主要困难包括：</p>
+<ol>
+  <li>实现/复用 LGF 的 out/in grids、递归 slice 划分和磁盘访问。</li>
+  <li>自动机/WavePlan 到 traversal tree/TG/sub-TG 的转换。</li>
+  <li>CUDA thread-block DFS、shared-memory 计划结构、kernel 暂停恢复。</li>
+  <li>segment pool 的键、共享、引用生命周期及 bridge 正确性。</li>
+  <li>双 UR buffer、CUDA streams、CPU 临时 slice 的并发同步。</li>
+  <li>WCOJ 来自 cuMatch [66]，若其代码不可直接复用，CRPQ 端需额外大工程。</li>
+</ol>
+
+<h2 id="limits">十、局限、问题与失效场景</h2>
+
+<h3>10.1 确定存在或论文主动承认</h3>
+<ul>
+  <li>不直接支持 persistent RPQ/流式增量查询（第 9 节）；实验是快照或时间截取图。</li>
+  <li>当前语义主要是 distinct vertex pairs，不枚举所有路径，不保留完整标签序列。</li>
+  <li>word equality、prefix/suffix 等跨路径字符串关系尚未支持；作者称需比较多条路径的标签序列（第 10 节）。</li>
+  <li>start-in-the-middle 不能直接应用 BIM，需全量枚举子结果后单向物化与转置（第 6.2 节）。</li>
+  <li>单起点并行度不足；图 14 中 cuRPQ 慢于 DuckDB。</li>
+  <li>执行计划性能可差 32×，但论文未给出完整自动成本模型或计划选择算法。</li>
+  <li>图 12 与正文关于 DuckDB SF=1/Q5 是否 OOM 存在不一致。</li>
+</ul>
+
+<h3>10.2 由实验设计得到的确定不足</h3>
+<ul>
+  <li>CRPQ 仅在 LDBC 测试，缺少真实 CRPQ workload。</li>
+  <li>主结论基于单一 A100；多 GPU 只测至 3 张，跨节点扩展未测。</li>
+  <li>没有报告 LGF 初始构建/更新代价，无法判断频繁更新知识图谱的总成本。</li>
+  <li>没有能耗、硬件成本或性价比比较；CPU 与 A100 的加速比不能直接等同部署收益。</li>
+  <li>没有误差条、运行方差和显著性检验；系统 benchmark 常见但仍削弱稳健性判断。</li>
+  <li>部分补充基线被限制 4 hops 或出现错误答案，不能视为完全等语义公平比较。</li>
+</ul>
+
+<h3>10.3 可能存在、需要进一步验证</h3>
+<ul>
+  <li><strong>计划选择脆弱性：</strong>图 18 的 32× 差异说明错误计划可能掩盖核心加速，需测试成本估计误差。</li>
+  <li><strong>CPU 成为瓶颈：</strong>表 8/CQ1 中 CPU 物化 205.75s、GPU 46.9s；虽然重叠率高，总时间仍由 CPU 主导。更大输出或更弱 CPU 上可能受限。</li>
+  <li><strong>不规则负载与热点：</strong>少数超高 degree 顶点、极端倾斜标签或某个 block 特别稠密，可能造成 thread divergence、TG/sub-TG 负载不均和临时 buffer 热点。</li>
+  <li><strong>主存上限转移：</strong>方法避免 GPU OOM，但物化结果最终仍需磁盘/主存结构；若压缩 LGF 本身也超过存储预算，问题只是从显存转移到更大层级。</li>
+  <li><strong>更新代价：</strong>LGF 的标签网格、范围与 slices 若面对频繁插删，维护成本可能较高；论文未测。</li>
+  <li><strong>数据泄漏/过拟合：</strong>这里不是机器学习训练，没有传统数据泄漏问题；但参数和计划是否针对少数查询人工调优，论文中未充分说明，需复现验证。</li>
+</ul>
+
+<h2 id="ideas">十一、值得进一步研究的 IDEA</h2>
+
+<h3>IDEA 1：面向 cuRPQ 的自适应成本模型与在线计划选择</h3>
+<p><strong>IDEA 来源：</strong>图 18 中同一 Q5 的计划差 32×，论文未给出成本模型。</p>
+<p><strong>核心研究问题：</strong>能否利用标签频率、slice 连通性、TG fan-out、预计结果规模、方向/转置代价，自动选择正向、反向、loop-cache 或 start-in-the-middle？</p>
+<p><strong>初步思路：</strong>先用 LGF 元数据构造静态估价，再在前几个 batches 收集实际扩展率、segment 使用率和 UR 产出率，在线修正剩余成本。</p>
+<p><strong>新意：</strong>原论文展示“计划可选”，研究则解决“系统怎样选”。</p>
+<p><strong>最小可行实验：</strong>实现 A0/A1/A2/A3/A4 的特征提取；在 Q1–Q10 与合成倾斜图上，比较 oracle、固定计划、静态估价、自适应估价。</p>
+<p><strong>资源：</strong>cuRPQ 或简化原型、LDBC/StackOverflow、单张 GPU；无需训练大模型。</p>
+<p><strong>指标：</strong>相对 oracle 的 slowdown、计划命中率、估价误差、优化耗时、峰值显存/主存。</p>
+<p><strong>难点：</strong>RPQ 输出规模估计本身很难；采样可能改变缓存与执行状态。</p>
+<p><strong>失败风险：</strong>查询种类少时规则模型已足够，学习模型收益不稳定。</p>
+<p><strong>适合程度：</strong>硕士论文。<strong>推荐：</strong><span class="stars">★★★★★</span>。理由：论文已证明计划差异巨大，问题明确、评价标准清晰，并能形成独立贡献。</p>
+
+<h3>IDEA 2：动态 segment/UR/input 内存预算协同调节</h3>
+<p><strong>来源：</strong>图 17 表明 segment 太小会切更多 sub-TG，UR 太大又降低 CPU cache 效率；论文默认 2/20/2 GB 是固定划分。</p>
+<p><strong>核心问题：</strong>能否在查询运行时，根据 segment 压力、kernel 暂停率、CPU BIM 吞吐动态重分 GPU 内存？</p>
+<p><strong>思路：</strong>构建反馈控制器：segment pool 紧张时缩小 UR 或 batch；CPU 落后时减小单次 transfer、改变 block 聚类；图输入频繁换入时扩大 input buffer。</p>
+<p><strong>新意：</strong>从固定参数敏感性分析推进到跨缓冲区的自动资源管理。</p>
+<p><strong>最小实验：</strong>先离线枚举多个三缓冲区比例，建立 oracle；再设计规则控制器，比较默认 2/20/2 与动态策略。</p>
+<p><strong>资源/指标：</strong>A100 或 24GB+ GPU；执行时间、暂停次数、sub-TG 数、bridge 数、CPU cache miss、峰值内存。</p>
+<p><strong>难点：</strong>运行中安全调整固定 buffer 不容易，可能需要页/arena 级统一池。</p>
+<p><strong>失败风险：</strong>重分配和同步开销抵消收益。</p>
+<p><strong>适合程度：</strong>硕士短期课题到硕士论文。<strong>推荐：</strong><span class="stars">★★★★☆</span>。</p>
+
+<h3>IDEA 3：面向动态知识图谱的增量 LGF 与 Persistent RPQ</h3>
+<p><strong>来源：</strong>第 9 节明确说 cuRPQ 不直接支持 persistent RPQ；实验只处理快照。</p>
+<p><strong>核心问题：</strong>图持续插删边时，如何只更新受影响的 slices、visited/frontier 和物化 RPQ 结果，而不是重跑全图？</p>
+<p><strong>思路：</strong>为 slice 维护 delta；按自动机反向依赖追踪受影响乘积状态；合并稳定结果与增量结果；为删除设计引用计数或证据路径摘要。</p>
+<p><strong>新意：</strong>把批处理、固定内存的 GPU RPQ 扩展到动态图与持续查询。</p>
+<p><strong>最小实验：</strong>先只支持插入、不支持删除；复现 LDBC 3 天窗口/6 小时滑动设置，与每次从头执行比较。</p>
+<p><strong>资源：</strong>LDBC stream、CUDA GPU、增量图存储；指标为更新吞吐、查询延迟、内存、相对全量重算加速和正确性。</p>
+<p><strong>难点：</strong>删除会撤销可达性，处理比插入难很多；结果规模仍可能爆炸。</p>
+<p><strong>失败风险：</strong>高更新率时维护成本可能超过重算。</p>
+<p><strong>适合程度：</strong>长期研究/完整硕士论文。<strong>推荐：</strong><span class="stars">★★★★☆</span>。</p>
+
+<h3>IDEA 4：输出敏感与存在性优先的 GPU RPQ</h3>
+<p><strong>来源：</strong>论文按 distinct 点对输出，但仍可能物化万亿结果；有些知识图谱任务只问布尔可达、计数、top-k 或某个目标集合。</p>
+<p><strong>核心问题：</strong>当用户不需要完整点对集合时，能否在自动机遍历中尽早停止或聚合，避免物化不可承受的输出？</p>
+<p><strong>思路：</strong>增加布尔、计数、目标约束和 top-k 语义；在终态直接做位图聚合或目标过滤；研究何时可以安全早停。</p>
+<p><strong>最小实验：</strong>实现 single-source boolean reachability 和目标集合过滤，对比完整物化。</p>
+<p><strong>数据/指标：</strong>LDBC/知识图谱，延迟、生成点对数、D2H 数据量、显存/主存。</p>
+<p><strong>难点：</strong>不同语义下正确早停条件不同；不再与原论文完整枚举任务完全同类。</p>
+<p><strong>失败风险：</strong>若目标选择性低，收益有限。</p>
+<p><strong>适合程度：</strong>课程项目或硕士短期课题。<strong>推荐：</strong><span class="stars">★★★★☆</span>。</p>
+
+<div class="box key"><strong>最推荐 IDEA 1。</strong>原因是它直接击中论文最明显、量化最强但未解决的缺口：同一查询计划可差 32×，框架已经提供多种计划，却没有说明如何可靠选择。它既有清晰 baseline 和 oracle，又能从简化规则模型做起，逐步扩展到在线自适应，最适合研究生形成“问题—方法—实验”的完整闭环。</div>
+
+<h2 id="evaluation">十二、整体评价、复现路线与检查题</h2>
+
+<h3>12.1 评分</h3>
+<table>
+  <tr><th>维度</th><th>分数</th><th>理由</th></tr>
+  <tr><td>问题重要性</td><td>9/10</td><td>RPQ/CRPQ 是 GQL、SPARQL、openCypher 的基础能力，大图与全点对结果确实困难。</td></tr>
+  <tr><td>方法创新性</td><td>8/10</td><td>不是新理论，但三类 GPU 资源问题的协同设计完整，HL-DFS、segment 生命周期与 BIM 组合有明显新意。</td></tr>
+  <tr><td>技术合理性</td><td>8.5/10</td><td>挑战与模块一一对应，数据结构和调度关系清晰；部分底层细节/证明不足。</td></tr>
+  <tr><td>实验充分性</td><td>8/10</td><td>性能、正确性、内存、GPU 指标、参数、计划、多 GPU 均覆盖；但数据/硬件种类和公平性仍有不足。</td></tr>
+  <tr><td>应用价值</td><td>8/10</td><td>适合大规模离线图分析和 CRPQ；流式更新、单源、小结果场景未必占优。</td></tr>
+  <tr><td>可复现性</td><td>5/10</td><td>算法框架明确，但正文未找到代码，CUDA、LGF、WCOJ 和异构流水线工程量大。</td></tr>
+  <tr><td>初学者启发</td><td>9/10</td><td>很好地展示了数据库系统研究如何从瓶颈出发，把算法、数据布局、内存管理和流水线联合优化。</td></tr>
+</table>
+
+<h3>12.2 四个最终答案</h3>
+<ol>
+  <li><strong>最值得学习：</strong>不是单独追求某个 kernel 更快，而是沿完整数据生命周期设计：输入 slices 怎么装、状态怎么留、结果怎么流出、后续查询怎么复用。</li>
+  <li><strong>最值得质疑：</strong>执行计划可造成 32× 差异，却没有完整成本模型；同时实验数据和硬件多样性不足。</li>
+  <li><strong>复现第一步：</strong>先做 CPU 上的小图正确性原型：正则表达式→自动机→乘积图 BFS/DFS，确认 distinct 点对、Kleene star 和 visited <code>(start,v,q)</code> 语义；不要一开始就写 CUDA。</li>
+  <li><strong>最推荐研究入口：</strong>自动执行计划选择，先用 LGF 统计量预测正向/反向/start-middle 的代价。</li>
+</ol>
+
+<h3>12.3 建议复现路线</h3>
+<ol>
+  <li>用 NetworkX/自写邻接表实现小图 RPQ ground truth。</li>
+  <li>实现 NFA/DFA 与乘积状态 visited，复现图 1 的 13 个 Q1 点对。</li>
+  <li>实现简化 LGF：按标签、源区间、目标区间切 slices，同时建 out/in。</li>
+  <li>CPU 模拟 traversal tree、TG、batch、checkpoint 与 expansion。</li>
+  <li>实现 segment key 与三类 segment，并针对图 6/7 写单元测试。</li>
+  <li>再移植 TG 内 DFS 到 CUDA；先单源，再 batch/all-pairs。</li>
+  <li>最后实现 UR 双缓冲、CPU BIM 和 WCOJ；逐层验证，不要一次性复刻整个系统。</li>
+</ol>
+
+<h3>12.4 初学者检查题</h3>
+<ol>
+  <li>为什么 RPQ 的输出是不同顶点对，而不是不同路径？<code>c*</code> 为什么可能产生 <code>(v,v)</code>？</li>
+  <li>自动机和 visited set 分别负责什么？为什么 visited 状态必须包含自动机状态 q？</li>
+  <li>slice、TG、batch、sub-TG、segment 各是什么？其中哪些装图边，哪些只是任务/状态？</li>
+  <li>static-hop=3 时，路径为什么仍能超过 3 跳？checkpoint segment 与 bridge segment 有何区别？</li>
+  <li>为什么同一个 RPQ atom 可以“探索一次、物化两个方向”？为什么 start-in-the-middle 又可能先单向物化再转置？</li>
+</ol>
+
+<h3>参考答案</h3>
+<ol>
+  <li>论文采用可达性点对语义：只关心至少一条合法路径是否存在，因此同一 (s,t) 去重。Kleene star 含零次，空路径使顶点可到达自身。</li>
+  <li>自动机记录正则表达式匹配进度；visited 合并重复乘积状态。相同顶点处于不同 q 时，后续允许的标签不同，不能只按顶点去重。</li>
+  <li>slice 装实际边；TG 是共享起点范围的一组 slice 路线；batch 是一次并发的实际起点子集；sub-TG 是显存放不下时切出的较小任务；segment 是 visited/checkpoint/bridge 状态位图。</li>
+  <li>static-hop 只是每一段的长度，到边界后从 checkpoint 生成 expansion-TG 继续下一段。checkpoint 跨跳数段；bridge 在一个 TG 因显存被切成 sub-TGs 时传递 cut-set 入口。</li>
+  <li>普通 CRPQ 场景中，一次搜索得到 (x,y)，物化器可同时按 x→y 与 y→x 建两套索引。start-middle 的子结果尚不能按最终起点顺序确认，BIM 的完成边界不成立，所以先完整得到一个方向，再转置为连接所需方向。</li>
+</ol>
+
+<h2>十三、术语速查</h2>
+<table>
+  <tr><th>术语</th><th>小白解释</th></tr>
+  <tr><td>RPQ atom</td><td>CRPQ 中一条不可再拆的正则路径条件。</td></tr>
+  <tr><td>All-pairs RPQ</td><td>起点和终点都是变量，要找所有合法 (s,t)。</td></tr>
+  <tr><td>Single-source RPQ</td><td>起点固定，只找它能到达的终点。</td></tr>
+  <tr><td>Transitive closure</td><td>把一跳关系扩展成任意多跳可达关系。</td></tr>
+  <tr><td>Product graph</td><td>顶点为 (数据顶点,自动机状态) 的概念图。</td></tr>
+  <tr><td>Frontier</td><td>下一轮搜索要从这里继续的一批顶点。</td></tr>
+  <tr><td>Materialization</td><td>把结果正式整理成可复用的数据结构，而非只临时输出。</td></tr>
+  <tr><td>D2H</td><td>Device-to-Host，从 GPU 显存传到 CPU 主存。</td></tr>
+  <tr><td>GPU occupancy</td><td>GPU 同时有多少计算资源被活跃线程占用。</td></tr>
+  <tr><td>Coalesced access</td><td>同一 warp 的线程访问相邻内存，让一次内存事务服务多个线程。</td></tr>
+  <tr><td>Thread divergence</td><td>同一 warp 中线程走不同分支，被迫分批执行，降低效率。</td></tr>
+  <tr><td>Slice transpose</td><td>把结果 (x,y) 的存储访问方向换为 (y,x)，不是重新遍历原图。</td></tr>
+</table>
+
+<h2>十四、最后的记忆框架</h2>
+<pre>RPQ：一条正则路径条件，输出 distinct (start,end)。
+CRPQ：多个 RPQ atoms 共享变量，并且同时满足。
+
+数据层：Grid → Block → Slice。
+计划层：Traversal tree → TG → Batch / sub-TG。
+状态层：Visited / Checkpoint / Bridge segments。
+结果层：UR buffer → CPU temporary buffers → LGF materialized slices → WCOJ。
+
+三项贡献：
+1. HL-DFS：任意长路径分段搜，解决“搜得全”。
+2. Segment pooling：状态按需记，解决“记得省”。
+3. BIM：GPU 搜、CPU 同时建结果图，解决“存得下、还能继续用”。</pre>
+
+<p class="small">笔记依据：论文正文、定义、图 1–18、表 1–8、算法 1，以及 Zotero 中该条目下的高亮与批注。生成日期：2026-09-11。</p>
+
+</body>
+</html>

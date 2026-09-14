@@ -1,0 +1,169 @@
+package main
+
+import automaton.NFAConstructor
+import gpu.{GpuEngineConfig, GpuGraphLoader, GpuRPQEngine}
+import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.functions._
+import query.{QueryMapper, QueryParser}
+
+/**
+ * 本科毕设 GPU 迁移基础版入口。
+ *
+ * 参数：dataset mode engine query maxIterations backend
+ * 示例：data.txt labeled optimized Q1 7 gpu
+ *
+ * backend=cpu：用 CPU 执行同一套 DataFrame 算法，作为 GPU 的直接对照。
+ * backend=gpu：要求 spark-submit 已加载 NVIDIA Spark SQL GPU 插件。
+ */
+object GpuMain {
+
+  def main(args: Array[String]): Unit = {
+    if (args.length < 6) {
+      println("Usage: dataset mode engine query maxIterations backend(cpu|gpu)")
+      sys.exit(1)
+    }
+
+    val dataset = args(0)
+    val mode = args(1)
+    val engineName = args(2)
+    val queryName = args(3)
+    val maxIterations = args(4).toInt
+    val backend = args(5).toLowerCase
+
+    if (backend != "cpu" && backend != "gpu") {
+      throw new IllegalArgumentException(s"backend 必须是 cpu 或 gpu，收到：$backend")
+    }
+
+    // 不在代码中设置 master、CPU 核数和内存，统一交给 spark-submit/Slurm。
+    val spark = SparkSession.builder()
+      .appName(s"DFI-RPQ-$backend")
+      .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
+      .getOrCreate()
+
+    // 集群日志保留 WARN 及以上；迭代指标由本程序单独、稳定地打印。
+    spark.sparkContext.setLogLevel("WARN")
+
+    val sparkConf = spark.sparkContext.getConf
+    val pluginNames = sparkConf.get("spark.plugins", "")
+    val rapidsEnabled =
+      pluginNames.contains("com.nvidia.spark.SQLPlugin") &&
+        sparkConf.getBoolean("spark.rapids.sql.enabled", false)
+
+    if (backend == "gpu" && !rapidsEnabled) {
+      spark.stop()
+      throw new IllegalStateException(
+        "backend=gpu，但没有检测到 NVIDIA Spark SQL GPU 插件。" +
+          "请使用 scripts/slurm/run_gpu_basic.sbatch 提交。"
+      )
+    }
+
+    val config = GpuEngineConfig.fromName(engineName)
+    val totalStart = System.nanoTime()
+
+    println("================================")
+    println(s"Dataset       : $dataset")
+    println(s"Mode          : $mode")
+    println(s"Engine        : ${config.engineName}")
+    println(s"Query         : $queryName")
+    println(s"Max iterations: $maxIterations")
+    println(s"Backend       : $backend")
+    println(s"RAPIDS enabled: $rapidsEnabled")
+    println("================================")
+
+    val edges = GpuGraphLoader.loadEdges(spark, dataset, mode)
+    val vertices = GpuGraphLoader.buildVertices(edges)
+
+    val edgeCount = edges.count()
+    val vertexCount = vertices.count()
+
+    val rpq = QueryMapper.map(queryName)
+    val nfa = NFAConstructor.build(QueryParser.parse(rpq))
+
+    println(s"RPQ           : $rpq")
+    println()
+    println("===== Iteration Metrics =====")
+    println("iter messages activeVertices maxDepth")
+
+    val runResult = GpuRPQEngine.run(
+      spark,
+      edges,
+      vertices,
+      nfa,
+      maxIterations,
+      config
+    )
+
+    runResult.iterations.foreach { metric =>
+      println(
+        s"${metric.iteration} ${metric.messages} " +
+          s"${metric.activeVertices} ${metric.maxDepth}"
+      )
+    }
+
+    val states = runResult.states
+    val finalStates = nfa.finalStates.toSeq
+
+    val matchVertices = states
+      .filter(col("state").isin(finalStates: _*))
+      .select("v")
+      .distinct()
+      .count()
+
+    val stateCount = states.count()
+    val depthSummary = states
+      .agg(
+        max("depth").as("maxDepth"),
+        avg("depth").as("avgDepth")
+      )
+      .first()
+
+    val maxDepth = Option(depthSummary.getAs[Integer]("maxDepth"))
+      .map(_.intValue())
+      .getOrElse(0)
+    val avgDepth = Option(depthSummary.getAs[java.lang.Double]("avgDepth"))
+      .map(_.doubleValue())
+      .getOrElse(0.0)
+
+    val maxStatesPerVertex = states
+      .groupBy("v")
+      .count()
+      .agg(max("count").as("maxStates"))
+      .first()
+      .getAs[Long]("maxStates")
+
+    val totalMessages = runResult.iterations.map(_.messages).sum
+    val totalTimeMs = (System.nanoTime() - totalStart) / 1000000L
+    val totalSeconds = math.max(totalTimeMs / 1000.0, 0.001)
+    val jvm = Runtime.getRuntime
+    val jvmMemoryMb = (jvm.totalMemory() - jvm.freeMemory()) / 1024L / 1024L
+
+    println()
+    println("========= Experiment Result =========")
+    println(s"Vertices: $vertexCount")
+    println(s"Edges: $edgeCount")
+    println(s"Match vertices: $matchVertices")
+    println(s"Iterations: ${runResult.iterations.count(_.messages > 0)}")
+    println(s"Messages: $totalMessages")
+    println(s"Execution Time(ms): $totalTimeMs")
+    println(s"Core Iteration Time(ms): ${runResult.executionTimeMs}")
+    println(s"Max depth: $maxDepth")
+    println(s"Avg depth: $avgDepth")
+    println()
+    println("===== State Statistics =====")
+    println(s"Total states: $stateCount")
+    println(s"Avg states per vertex: ${stateCount.toDouble / vertexCount}")
+    println(s"Max states per vertex: $maxStatesPerVertex")
+    println()
+    println(s"Traversal selectivity: ${matchVertices.toDouble / vertexCount}")
+    println(s"Throughput(edges/s): ${edgeCount.toDouble / totalSeconds}")
+    println(s"Memory Usage(MB): $jvmMemoryMb")
+    println(s"Execution Backend: $backend")
+    println(s"RAPIDS Enabled: $rapidsEnabled")
+    println("GPU memory is recorded by the Slurm monitoring script.")
+
+    states.unpersist()
+    vertices.unpersist()
+    edges.unpersist()
+    spark.stop()
+  }
+}
