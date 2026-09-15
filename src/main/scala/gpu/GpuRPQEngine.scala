@@ -15,15 +15,19 @@ case class GpuIterationMetric(
 case class GpuRPQResult(
     states: DataFrame,
     iterations: Seq[GpuIterationMetric],
-    executionTimeMs: Long
+    executionTimeMs: Long,
+    converged: Boolean
 )
 
 /**
- * 使用 DataFrame 表示“顶点 × 自动机状态”的 RPQ 传播过程。
+ * 使用 DataFrame 表示标准 all-pairs RPQ 的乘积图传播过程。
  *
  * DataFrame 在 CPU 对照运行和 GPU 运行中完全相同；是否使用 GPU 由
  * spark-submit 是否加载 NVIDIA Spark SQL 插件决定。这样可以把算法改写
  * 误差与硬件执行差异分开验证。
+ *
+ * 状态列为 (source, v, state, depth)：source 是路径起点，v 是当前顶点，
+ * state 是 NFA 状态，depth 是首次到达该乘积图状态的最短边数。
  */
 object GpuRPQEngine {
 
@@ -69,8 +73,9 @@ object GpuRPQEngine {
       .toDF("state", "depth")
 
     var frontier = vertices
+      .select(col("v").as("source"), col("v"))
       .crossJoin(broadcast(initialStates))
-      .select(col("v"), col("state"), col("depth"))
+      .select(col("source"), col("v"), col("state"), col("depth"))
       .persist(StorageLevel.MEMORY_AND_DISK)
 
     // 先物化初始状态，避免其计算混入第一轮传播时间。
@@ -97,43 +102,34 @@ object GpuRPQEngine {
             col("edge.label") === col("transition.transitionLabel")
         )
         .select(
+          col("frontier.source").as("source"),
           col("edge.dst").as("v"),
           col("transition.dstState").as("rawState"),
           (col("frontier.depth") + 1).as("depth")
         )
         .join(closures.as("closure"), Seq("rawState"))
         .select(
+          col("source"),
           col("v"),
           col("closure.closureState").as("state"),
           col("depth")
         )
-        .groupBy("v", "state")
-        .agg(max("depth").as("depth"))
+        .groupBy("source", "v", "state")
+        .agg(min("depth").as("depth"))
         .persist(StorageLevel.MEMORY_AND_DISK)
 
       /*
-       * 迁移阶段保留原实现“同一顶点状态只接受更大深度”的更新规则。
-       * 该规则是否应改为最短深度或仅首次访问，单独记录在问题文档中，
-       * 不在 GPU 迁移时偷偷改变。
+       * 标准 RPQ 是乘积图上的可达性问题。同一个 (source, v, state)
+       * 只需访问一次；如果因为更长路径反复更新，带环图将无法自然收敛。
+       * 同步逐层传播保证首次插入的 depth 是最短见证路径长度。
        */
-      val updates = next.as("newState")
+      val updates = next
         .join(
-          states.as("oldState"),
-          col("newState.v") === col("oldState.v") &&
-            col("newState.state") === col("oldState.state"),
-          "left_outer"
+          states.select("source", "v", "state"),
+          Seq("source", "v", "state"),
+          "left_anti"
         )
-        .filter(
-          col("oldState.depth").isNull ||
-            col("newState.depth") > col("oldState.depth")
-        )
-        .select(
-          col("newState.v").as("v"),
-          col("newState.state").as("state"),
-          col("newState.depth").as("depth")
-        )
-        .groupBy("v", "state")
-        .agg(max("depth").as("depth"))
+        .select("source", "v", "state", "depth")
         .persist(StorageLevel.MEMORY_AND_DISK)
 
       val messageCount = updates.count()
@@ -162,8 +158,8 @@ object GpuRPQEngine {
 
         val mergedStates = states
           .union(updates)
-          .groupBy("v", "state")
-          .agg(max("depth").as("depth"))
+          .groupBy("source", "v", "state")
+          .agg(min("depth").as("depth"))
           .persist(StorageLevel.MEMORY_AND_DISK)
 
         // 物化后再释放旧表，防止 Spark 重新计算整条历史 lineage。
@@ -184,6 +180,11 @@ object GpuRPQEngine {
     // states 已物化；此时间统计核心迭代，不包含图文件首次读取。
     val executionTimeMs = (System.nanoTime() - executionStart) / 1000000L
 
-    GpuRPQResult(states, metrics, executionTimeMs)
+    GpuRPQResult(
+      states = states,
+      iterations = metrics,
+      executionTimeMs = executionTimeMs,
+      converged = finished
+    )
   }
 }

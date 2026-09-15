@@ -19,12 +19,16 @@ object GpuGraphLoader {
       mode: String
   ): DataFrame = {
 
+    require(
+      mode.equalsIgnoreCase("labeled"),
+      s"当前项目只接受 labeled 三列图数据，收到 mode=$mode"
+    )
+
     val normalized = spark.read
       .text(path)
       .select(trim(col("value")).as("line"))
       .filter(length(col("line")) > 0 && !col("line").startsWith("#"))
       .select(split(regexp_replace(col("line"), "\\s+", " "), " ").as("parts"))
-      .filter(size(col("parts")) >= 2)
 
     val endpoints = normalized.select(
       element_at(col("parts"), 1).cast(LongType).as("src"),
@@ -34,26 +38,25 @@ object GpuGraphLoader {
         .as("inputLabel")
     )
 
-    val label = mode.toLowerCase match {
-      case "labeled" => col("inputLabel")
+    // 不再在查询引擎内部合成伪标签；无标签数据应由独立预处理流程转换。
+    val invalidRows = endpoints
+      .filter(
+        col("src").isNull ||
+          col("dst").isNull ||
+          col("inputLabel").isNull ||
+          length(trim(col("inputLabel"))) === 0
+      )
+      .limit(1)
+      .count()
 
-      // 与原 GraphLoader 完全相同的无标签图伪标签规则。
-      case "unlabeled" =>
-        when(pmod(col("src") + col("dst"), lit(5)) === 0, lit("a"))
-          .when(pmod(col("src") + col("dst"), lit(5)) === 1, lit("b"))
-          .when(pmod(col("src") + col("dst"), lit(5)) === 2, lit("b"))
-          .when(pmod(col("src") + col("dst"), lit(5)) === 3, lit("d"))
-          .otherwise(lit("e"))
-
-      case other =>
-        throw new IllegalArgumentException(
-          s"mode 必须是 labeled 或 unlabeled，收到：$other"
-        )
+    if (invalidRows > 0) {
+      throw new IllegalArgumentException(
+        s"数据集 $path 不是合法的 labeled 三列图；每行必须是 src dst label。"
+      )
     }
 
     endpoints
-      .select(col("src"), col("dst"), label.as("label"))
-      .filter(col("src").isNotNull && col("dst").isNotNull && col("label").isNotNull)
+      .select(col("src"), col("dst"), trim(col("inputLabel")).as("label"))
       .persist(StorageLevel.MEMORY_AND_DISK)
   }
 

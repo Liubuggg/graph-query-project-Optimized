@@ -34,6 +34,11 @@ object GraphFramesMain {
     val query    = args(2)
     val maxDepth = args(3).toInt
 
+    require(
+      mode.equalsIgnoreCase("labeled"),
+      s"当前项目只接受 labeled 三列图数据，收到 mode=$mode"
+    )
+
     val spark = SparkSession.builder()
       .appName("GraphFrames RPQ Engine (BASELINE)")
       .master("local[4]")
@@ -71,7 +76,7 @@ object GraphFramesMain {
     printMemory("AFTER GRAPH LOAD")
 
     //  RPQ 
-    val rpq = QueryMapper.map(query)
+    val rpq = QueryMapper.map(dataset, query)
     println(s"RPQ: $rpq")
 
     val ast = QueryParser.parse(rpq)

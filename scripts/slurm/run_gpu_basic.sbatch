@@ -2,12 +2,12 @@
 #SBATCH --job-name=rpq-gpu-basic
 #SBATCH --nodes=1
 #SBATCH --cpus-per-task=8
-#SBATCH --gres=gpu:V100:1
+#SBATCH --gres=gpu:1
 #SBATCH --mem=64G
 #SBATCH --time=00:30:00
 #SBATCH --output=logs/gpu/%x-%j.log
 
-# 本科毕设单 GPU 基础版。
+# 标准 all-pairs RPQ 的单 GPU 基础版（不包含 Parquet 等性能优化）。
 # RAPIDS_PLUGIN_JAR 必须指向与集群 Spark/Scala/CUDA 版本匹配的插件 JAR。
 set -euo pipefail
 

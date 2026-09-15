@@ -2,12 +2,10 @@
 
 SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 
-JAR=target/scala-2.12/graphpathquery_2.12-0.1.jar
+JAR=target/scala-2.12/GraphPathQuery-assembly-0.1.jar
 
 datasets=(
 ~/graph-data/datasets/lubm_graph.txt
-~/graph-data/datasets/livejournal.txt
-~/graph-data/com-orkut.ungraph.txt
 )
 
 queries=(Q1 Q2 Q3 Q4 Q5)
@@ -23,12 +21,8 @@ do
   echo "Dataset: $name"
   echo "======================================"
 
-  # 判断是否有标签
-  if [[ "$name" == "lubm_graph.txt" ]]; then
-      mode="labeled"
-  else
-      mode="unlabeled"
-  fi
+  # 仅保留显式带标签的数据；无标签图应先在外部完成转换。
+  mode="labeled"
 
   echo "Mode: $mode"
 
@@ -38,7 +32,7 @@ do
     echo "Running $query ..."
 
     $SPARK \
-      --class PathQuery \
+      --class legacy.PathQuery \
       --master local[4] \
       --driver-memory 4G \
       --executor-memory 4G \

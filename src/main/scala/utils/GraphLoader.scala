@@ -13,9 +13,15 @@ object GraphLoader {
   def loadEdges(path: String): Seq[(Long, Long, String)] = {
     scala.io.Source.fromFile(path)
       .getLines()
-      .filter(_.nonEmpty)
+      .map(_.trim)
+      .filter(line => line.nonEmpty && !line.startsWith("#"))
       .map { line =>
         val parts = line.split("\\s+")
+        if (parts.length < 3) {
+          throw new IllegalArgumentException(
+            s"labeled 图的每行必须是 src dst label，非法行：$line"
+          )
+        }
         val src = parts(0).toLong
         val dst = parts(1).toLong
         val label = parts(2)
@@ -30,35 +36,29 @@ object GraphLoader {
       mode: String
   ): Graph[Int, String] = {
 
+    require(
+      mode.equalsIgnoreCase("labeled"),
+      s"当前项目只接受 labeled 三列图数据，收到 mode=$mode"
+    )
+
     val sc = spark.sparkContext
 
     val edges = sc.textFile(path)
-      .filter(line => !line.startsWith("#") && line.trim.nonEmpty)
+      .map(_.trim)
+      .filter(line => line.nonEmpty && !line.startsWith("#"))
       .map { line =>
 
         val parts = line.split("\\s+")
+        // 本项目只读取显式标签；无标签图必须在外部预处理为三列格式。
+        if (parts.length < 3) {
+          throw new IllegalArgumentException(
+            s"labeled 图的每行必须是 src dst label，非法行：$line"
+          )
+        }
 
         val src = parts(0).toLong
         val dst = parts(1).toLong
-
-        val label =
-          if (mode == "labeled") {
-
-            parts(2)
-
-          } else {
-
-            ((src + dst) % 5).toInt match {
-
-              case 0 => "a"
-              case 1 => "b"
-              case 2 => "b"
-              case 3 => "d"
-              case 4 => "e"
-
-            }
-
-          }
+        val label = parts(2)
 
         Edge(src, dst, label)
 

@@ -7,8 +7,8 @@
 #SBATCH --time=00:30:00
 #SBATCH --output=logs/cluster_cpu/%x-%j.log
 
-# 同一套 DataFrame RPQ 代码的 CPU 对照实验。
-# 它用于确认 DataFrame 改写与原 GraphX 版本结果一致。
+# 同一套标准 all-pairs DataFrame RPQ 代码的 CPU 对照实验。
+# 它与 GPU 版共用 GpuRPQEngine，用于核对不同硬件的结果一致性。
 set -euo pipefail
 
 PROJECT_DIR=${PROJECT_DIR:-"$HOME/graph-query-project"}

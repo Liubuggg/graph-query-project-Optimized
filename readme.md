@@ -26,7 +26,7 @@ GraphX Execution Engine
 Query Results + Metrics
 ```
 
-系统首先将用户输入的 RPQ 查询解析为抽象语法树（AST），随后构建对应的 **NFA 自动机**。在执行阶段，每个图顶点维护当前可达的自动机状态，并通过 Pregel 迭代机制在图中传播状态，最终得到满足路径表达式的结果节点。
+系统首先将用户输入的 RPQ 查询解析为抽象语法树（AST），随后构建对应的 **NFA 自动机**。当前 DataFrame CPU/GPU 主线以及六个同步 GraphX 引擎 `naive`、`labelindex`、`delta`、`frontier`、`hybrid`、`optimized` 都在图与 NFA 的乘积状态空间中传播 `(source, vertex, state)`，最终得到满足路径表达式的 `(source, target)` 结果对。已作废的 `async` 和独立的 GraphFrames 实验入口不属于这次语义迁移范围。
 
 ---
 
@@ -109,7 +109,7 @@ query/QueryParser.scala
 解析结果会生成 AST，例如：
 
 ```
-(b/e)+
+(b|e)+
 ```
 
 对应 AST：
@@ -169,62 +169,73 @@ Final state: 3
 
 ```
 engine/NaiveStateEngine.scala
+engine/LabelIndexEngine.scala
+engine/DeltaEngine.scala
+engine/FrontierEngine.scala
+engine/HybridEngine.scala
+engine/OptimizedEngine.scala
 ```
 
-系统基于 **GraphX Pregel API** 实现 RPQ 查询执行。
+`main.Main` 是六个同步 GraphX 引擎的统一入口；`main.GpuMain` 是标准
+all-pairs RPQ 的 DataFrame CPU/GPU 共用入口。
 
-每个顶点维护一个状态：
-
-```
-VertexState
-```
-
-包含：
+DataFrame 主线维护乘积图状态：
 
 ```
-states  : 当前可达 NFA 状态集合
-sources : 路径起点集合
+(source, vertex, nfaState, shortestDepth)
 ```
+
+其中 `source` 始终随消息传播，因此两个不同起点到达同一终点时仍然是
+两个不同的 RPQ 答案对。
 
 执行流程：
 
-1. 初始化顶点状态
+1. 每个顶点以自身作为 source，初始化 NFA 的起始 ε-闭包
 2. 根据 NFA transition 沿图边传播状态
-3. 在每次 Pregel iteration 中合并消息
-4. 直到状态不再变化
+3. 按 `(source, vertex, nfaState)` 去重，只传播首次发现的状态
+4. 直到没有新乘积图状态，或达到显式的 `maxIterations` 安全上限
 
-最终到达 **NFA final state** 的顶点即为匹配结果。
+最终到达 **NFA final state** 的 `(source, vertex)` 即为标准 all-pairs
+RPQ 结果。若达到 `maxIterations` 时仍未收敛，程序会明确警告结果可能不完整。
 
 ---
 
 # 4 数据结构定义
 
-## VertexState
+## DataFrame all-pairs 状态
 
 ```
-case class VertexState(
-  states: Set[Int],
-  sources: Set[Long]
-)
+source  : 路径起点
+v       : 当前顶点
+state   : 当前 NFA 状态
+depth   : 首次到达该乘积图状态的最短路径长度
 ```
 
-含义：
+六个同步 GraphX 引擎统一使用 `AllPairsVertexState(states, frontier)`，其中
+Map 的 key 为 `(source, nfaState)`；它们已经与 DataFrame 主线按答案对和
+最短深度完成小图语义对齐。各引擎保留的执行差异如下：
 
-* states：当前顶点可达的 NFA 状态
-* sources：路径起始顶点
+* `naive`：直接查询 NFA 转移并使用 frontier 传播的正确性基线；
+* `labelindex`：使用标签转移矩阵，每轮检查全部历史状态；
+* `delta`：使用分布式 RDD join，所有顶点参加 join，只传播新增状态；
+* `frontier`：在 `delta` 基础上先过滤无新增状态的顶点，再执行 join；
+* `hybrid`：标签转移矩阵、frontier 与本地 ε-闭包缓存；
+* `optimized`：在 `hybrid` 基础上显式广播 ε-闭包缓存。
+
+这些名称现在表示不同执行策略，不再表示不同 RPQ 语义。旧的
+`VertexState` 只由尚未迁移或已作废的历史辅助代码使用。
 
 ---
 
-## Message
+## 查询编号
 
 ```
-case class Message(
-  states: Set[Int],
-  sources: Set[Long]
-)
+QueryMapper.map(datasetPath, query)
 ```
 
-用于 Pregel 迭代中的消息传递。
+Q1 至 Q8 会根据文件名中的 `lubm`、`livejournal` 或 `patents` 选择对应
+查询表；其他输入按原始正则表达式解析。无法识别数据集的 Q 编号会直接报错，
+不再默认套用 LiveJournal 查询。
 
 ---
 
@@ -235,9 +246,11 @@ case class Message(
 主要包括：
 
 * Execution time
-* Pregel message count
+* 新增乘积图状态数（Messages）
 * Iteration number
-* Active vertices
+* all-pairs 结果对数量
+* 匹配起点/终点数量
+* 最短见证路径深度
 
 相关文件：
 
@@ -245,6 +258,7 @@ case class Message(
 metrics/IterationMetrics.scala
 utils/MessageCounter.scala
 utils/ExperimentLogger.scala
+utils/AllPairsExperimentLogger.scala
 ```
 
 示例输出：
@@ -262,7 +276,7 @@ Execution Time(ms): 81335
 
 # 6 数据集
 
-系统当前主要使用 **LUBM 图数据集**进行实验。
+查询引擎当前只接受显式带标签的三列图数据。
 
 数据格式：
 
@@ -276,6 +290,9 @@ srcVertexId  dstVertexId  label
 12 45 b
 45 67 d
 ```
+
+原始无标签图必须先在独立预处理流程中转换成三列 labeled 数据；查询引擎
+内部不再根据顶点编号生成伪标签。
 
 ---
 
@@ -310,4 +327,3 @@ results/
 * 分布式图查询性能分析
 
 该系统可以作为 **图数据库查询优化研究的基础平台**。
-

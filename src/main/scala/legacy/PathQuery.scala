@@ -70,23 +70,17 @@ object PathQuery {
     }
   }
 
-  // 为无标签图生成伪标签
-  def pseudoLabel(src: Long, dst: Long): String = {
-
-    val v = ((src + dst) % 3).toInt
-
-    if (v == 0) "a"
-    else if (v == 1) "b"
-    else "c"
-  }
-
-
   // 主程序
   def main(args: Array[String]) {
 
     val dataset = args(0)
     val mode = args(1)
     val queryName = args(2)
+
+    require(
+      mode.equalsIgnoreCase("labeled"),
+      s"当前项目只接受 labeled 三列图数据，收到 mode=$mode"
+    )
 
     val conf = new SparkConf().setAppName("GraphX-RPQ-Baseline")
     val sc = new SparkContext(conf)
@@ -102,20 +96,21 @@ object PathQuery {
     // 读取图边
     val edges: RDD[Edge[String]] =
       sc.textFile(dataset)
-        .filter(_.trim.nonEmpty)
-        .filter(!_.startsWith("#"))
+        .map(_.trim)
+        .filter(line => line.nonEmpty && !line.startsWith("#"))
         .map { line =>
 
           val parts = line.split("\\s+")
 
+          if (parts.length < 3) {
+            throw new IllegalArgumentException(
+              s"labeled 图的每行必须是 src dst label，非法行：$line"
+            )
+          }
+
           val src = parts(0).toLong
           val dst = parts(1).toLong
-
-          val label =
-            if (mode == "labeled")
-              parts(2)
-            else
-              pseudoLabel(src,dst)
+          val label = parts(2)
 
           Edge(src,dst,label)
         }

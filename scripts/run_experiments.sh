@@ -2,12 +2,10 @@
 
 SPARK=~/spark-3.5.1-bin-hadoop3/bin/spark-submit
 
-JAR=target/scala-2.12/graphpathquery-assembly-0.1.jar
+JAR=target/scala-2.12/GraphPathQuery-assembly-0.1.jar
 
 datasets=(
 ~/graph-data/datasets/lubm_graph.txt
-~/graph-data/datasets/livejournal.txt
-~/graph-data/com-orkut.ungraph.txt
 )
 queries=(Q1 Q2 Q3 Q4 Q5 Q6 Q7 Q8) 
 
@@ -23,12 +21,8 @@ do
   echo "Dataset: $name"
   echo "======================================"
 
-  # 判断是否有标签
-  if [[ "$name" == "lubm_graph.txt" ]]; then
-      mode="labeled"
-  else
-      mode="unlabeled"
-  fi
+  # 查询引擎只接受已经预处理好的三列 labeled 数据。
+  mode="labeled"
 
   echo "Mode: $mode"
 

@@ -1,207 +1,134 @@
 package engine
 
 import automaton.NFA
-import model.VertexState
-import optimization._
-import optimization.StateControl
+import model.AllPairsVertexState
+import optimization.{EpsilonCache, TransitionMatrix}
 import org.apache.spark.graphx._
-import scala.collection.mutable
-import utils.MessageCounter
-import metrics.IterationMetrics
-import metrics.DepthHistogram
 
+/**
+ * 标准 all-pairs RPQ 的 Hybrid 版本。
+ *
+ * 组合 LabelIndex 的转移矩阵与 frontier 增量传播。ε-闭包在 Driver 预计算后
+ * 随任务闭包发送；与 optimized 的区别是 optimized 还会显式广播 ε-闭包。
+ */
 object HybridEngine {
 
+  private type ProductKey = (VertexId, Int)
+  private type StateMessage = Map[ProductKey, Int]
+
   def run(
-      graph: Graph[Int,String],
+      graph: Graph[Int, String],
       nfa: NFA,
-      maxIter:Int
-  ): Graph[VertexState,String] = {
+      maxIter: Int
+  ): GraphXAllPairsResult = {
+    require(maxIter >= 0, s"maxIter 不能为负数，收到：$maxIter")
 
-    MessageCounter.reset()
-    IterationMetrics.reset()
-    DepthHistogram.reset()
+    val sparkContext = graph.vertices.sparkContext
+    val transitionMatrix = sparkContext.broadcast(TransitionMatrix.build(nfa))
+    val epsilonClosures = EpsilonCache.build(nfa)
+    val initialNfaStates = epsilonClosures
+      .getOrElse(nfa.startState, Set(nfa.startState))
 
-    @transient var iterRecorded = false
+    var current = graph
+      .mapVertices { case (vertexId, _) =>
+        val initial = initialNfaStates.iterator
+          .map(state => ((vertexId, state), 0))
+          .toMap
+        AllPairsVertexState(initial, initial)
+      }
+      .cache()
+    current.vertices.count()
 
-    val sc = graph.vertices.sparkContext
+    var iteration = 0
+    var converged = false
+    var metrics = Vector.empty[GraphXIterationMetric]
+    val executionStart = System.nanoTime()
 
-    val matrix =
-      TransitionMatrix.build(nfa)
+    while (iteration < maxIter && !converged) {
+      val messages = current.aggregateMessages[StateMessage](
+        ctx => {
+          if (ctx.srcAttr.frontier.nonEmpty) {
+            val matrix = transitionMatrix.value
+            matrix.labelMap.get(ctx.attr).foreach { labelId =>
+              var outgoing = Map.empty[ProductKey, Int]
 
-    val epsilonCache =
-      EpsilonCache.build(nfa)
+              ctx.srcAttr.frontier.foreach { case ((source, state), depth) =>
+                matrix.table(state)(labelId).foreach { rawNextState =>
+                  val nextDepth = depth + 1
+                  epsilonClosures.getOrElse(rawNextState, Set(rawNextState)).foreach {
+                    nextState =>
+                      val key = (source, nextState)
+                      if (!ctx.dstAttr.states.contains(key)) {
+                        val bestDepth = outgoing.get(key)
+                          .map(math.min(_, nextDepth))
+                          .getOrElse(nextDepth)
+                        outgoing = outgoing.updated(key, bestDepth)
+                      }
+                  }
+                }
+              }
 
-    val bcMatrix =
-      sc.broadcast(matrix)
+              if (outgoing.nonEmpty) ctx.sendToDst(outgoing)
+            }
+          }
+        },
+        (left, right) => mergeMinimumDepth(left, right),
+        TripletFields.All
+      ).cache()
 
-    val startStates =
-      epsilonCache
-        .getOrElse(nfa.startState, Set(nfa.startState))
-        .map(s => (s,0))
-        .toMap
+      val activeVertices = messages.count()
+      if (activeVertices == 0) {
+        metrics :+= GraphXIterationMetric(iteration + 1, 0L, 0L, 0)
+        messages.unpersist(blocking = false)
+        converged = true
+      } else {
+        val newProductStates = messages
+          .map { case (_, states) => states.size.toLong }
+          .fold(0L)(_ + _)
+        val maxDepth = messages.flatMap { case (_, states) => states.values }.max()
 
-    val initialGraph =
-      graph.mapVertices{ (_,_) =>
-
-        val states =
-          mutable.Map(startStates.toSeq:_*)
-
-        VertexState(
-          states.clone(),
-          states.clone()
+        metrics :+= GraphXIterationMetric(
+          iteration + 1,
+          newProductStates,
+          activeVertices,
+          maxDepth
         )
 
-      }
-
-    val initialMsg =
-      mutable.Map[Int,Int]()
-
-    Pregel(initialGraph,initialMsg,maxIter)(
-
-      // vprog
-      (vid,state,msg)=>{
-
-        if(msg.isEmpty) state
-        else{
-
-          if(!iterRecorded){
-            IterationMetrics.nextIteration()
-            iterRecorded = true
+        val previous = current
+        val next = current
+          .outerJoinVertices(messages) { case (_, oldState, maybeMessage) =>
+            val additions = maybeMessage
+              .getOrElse(Map.empty[ProductKey, Int])
+              .filterNot { case (key, _) => oldState.states.contains(key) }
+            AllPairsVertexState(oldState.states ++ additions, additions)
           }
+          .cache()
 
-          IterationMetrics.active()
-
-          val merged =
-            StateCompression.mergeDepth(
-              state.states,
-              msg
-            )
-
-          val delta =
-            DeltaPropagation.deltaDepthAllowDeeper(
-              merged,
-              state.states
-            )
-
-          delta.values.foreach(
-            DepthHistogram.record
-          )
-
-          VertexState(
-            merged,
-            delta
-          )
-
-        }
-
-      },
-
-      // sendMsg
-      triplet=>{
-
-        val frontier =
-          triplet.srcAttr.frontier
-
-        if(frontier.isEmpty)
-          Iterator.empty
-        else{
-
-          val matrix =
-            bcMatrix.value
-
-          val labelId =
-            matrix.labelMap.getOrElse(
-              triplet.attr,
-              -1
-            )
-
-          if(labelId == -1)
-            Iterator.empty
-          else{
-
-            val next =
-              mutable.Map[Int,Int]()
-
-            frontier.foreach{
-
-              case(s,d)=>
-
-                matrix.table(s)(labelId)
-                  .foreach{ ns =>
-
-                    val depth = d + 1
-
-                    if(StateControl.allow(depth)){
-
-                      val closure =
-                        epsilonCache.getOrElse(ns,Set(ns))
-
-                      closure.foreach{ c =>
-
-                        val prev =
-                          next.getOrElse(c,Int.MinValue)
-
-                        if(depth > prev)
-                          next(c) = depth
-
-                      }
-
-                    }
-
-                  }
-
-            }
-
-            val pruned =
-              Pruning.pruneDepth(
-                next,
-                triplet.dstAttr.states
-              )
-
-            if(pruned.nonEmpty){
-
-              MessageCounter.increment()
-              IterationMetrics.message()
-
-              Iterator(
-                triplet.dstId -> pruned
-              )
-
-            } else Iterator.empty
-
-          }
-
-        }
-
-      },
-
-      // mergeMsg
-      (a,b)=>{
-
-        val result =
-          a.clone()
-
-        b.foreach{
-          case(k,v)=>
-
-            val prev =
-              result.getOrElse(
-                k,
-                Int.MinValue
-              )
-
-            if(v > prev)
-              result(k) = v
-
-        }
-
-        result
-
+        next.vertices.count()
+        current = next
+        previous.vertices.unpersist(blocking = false)
+        messages.unpersist(blocking = false)
+        iteration += 1
       }
+    }
 
+    val executionTimeMs = (System.nanoTime() - executionStart) / 1000000L
+    GraphXAllPairsResult(
+      engineName = "hybrid",
+      graph = current,
+      iterations = metrics,
+      converged = converged,
+      executionTimeMs = executionTimeMs
     )
-
   }
 
+  private def mergeMinimumDepth(
+      left: StateMessage,
+      right: StateMessage
+  ): StateMessage = {
+    right.foldLeft(left) { case (merged, (key, depth)) =>
+      val bestDepth = merged.get(key).map(math.min(_, depth)).getOrElse(depth)
+      merged.updated(key, bestDepth)
+    }
+  }
 }

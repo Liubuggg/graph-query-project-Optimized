@@ -1,209 +1,153 @@
 package engine
 
 import automaton.NFA
-import model.VertexState
-import optimization._
-import optimization.StateControl
+import model.AllPairsVertexState
+import optimization.{EpsilonCache, TransitionMatrix}
 import org.apache.spark.graphx._
-import scala.collection.mutable
-import utils.MessageCounter
-import metrics.IterationMetrics
-import metrics.DepthHistogram
 
+/**
+ * 标准 all-pairs RPQ 的 GraphX 优化实现。
+ *
+ * 与 naive 使用完全相同的乘积状态、去重和终止语义；差别仅在于本实现把
+ * NFA 转移构造成矩阵，并缓存、广播每个状态的 ε-闭包，减少迭代中的查找开销。
+ */
 object OptimizedEngine {
 
-  @transient private var iterRecorded = false
+  private type ProductKey = (VertexId, Int)
+  private type StateMessage = Map[ProductKey, Int]
 
   def run(
-      graph: Graph[Int,String],
+      graph: Graph[Int, String],
       nfa: NFA,
-      maxIter:Int
-  ): Graph[VertexState,String] = {
+      maxIter: Int
+  ): GraphXAllPairsResult = {
+    require(maxIter >= 0, s"maxIter 不能为负数，收到：$maxIter")
 
-    MessageCounter.reset()
-    IterationMetrics.reset()
-    DepthHistogram.reset()
+    val sparkContext = graph.vertices.sparkContext
 
-    val sc = graph.vertices.sparkContext
+    // 只缓存查询自动机数据，不改变任何 RPQ 状态或答案。
+    val transitionMatrix = sparkContext.broadcast(TransitionMatrix.build(nfa))
+    val epsilonClosures = sparkContext.broadcast(EpsilonCache.build(nfa))
+    val initialNfaStates = epsilonClosures.value
+      .getOrElse(nfa.startState, Set(nfa.startState))
 
-    /*
-    TransitionMatrix
-     */
-
-    val matrix =
-      TransitionMatrix.build(nfa)
-
-    val bcMatrix =
-      sc.broadcast(matrix)
-
-    /*
-    EpsilonCache
-     */
-
-    val epsilonCache =
-      EpsilonCache.build(nfa)
-
-    val bcEpsilon =
-      sc.broadcast(epsilonCache)
-
-    /*
-    initial states
-     */
-
-    val startStates =
-      epsilonCache
-        .getOrElse(nfa.startState, Set(nfa.startState))
-        .map(s => (s,0))
-        .toMap
-
-    val initialGraph =
-      graph.mapVertices{(_,_) =>
-
-        val states =
-          mutable.Map(startStates.toSeq:_*)
-
-        VertexState(states.clone(),states.clone())
-
+    var current = graph
+      .mapVertices { case (vertexId, _) =>
+        val initial = initialNfaStates.iterator
+          .map(state => ((vertexId, state), 0))
+          .toMap
+        AllPairsVertexState(initial, initial)
       }
+      .cache()
 
-    val initialMsg =
-      mutable.Map[Int,Int]()
+    current.vertices.count()
 
-    Pregel(initialGraph,initialMsg,maxIter)(
+    var iteration = 0
+    var converged = false
+    var metrics = Vector.empty[GraphXIterationMetric]
+    val executionStart = System.nanoTime()
 
-      (vid,state,msg)=>{
+    while (iteration < maxIter && !converged) {
+      val messages = current.aggregateMessages[StateMessage](
+        ctx => {
+          if (ctx.srcAttr.frontier.nonEmpty) {
+            val matrix = transitionMatrix.value
+            matrix.labelMap.get(ctx.attr).foreach { labelId =>
+              var outgoing = Map.empty[ProductKey, Int]
 
-        if(msg.isEmpty) state
-        else{
+              ctx.srcAttr.frontier.foreach { case ((source, state), depth) =>
+                // NFAConstructor 生成的状态编号连续，矩阵下标与状态编号一致。
+                matrix.table(state)(labelId).foreach { rawNextState =>
+                  val nextDepth = depth + 1
+                  val closure = epsilonClosures.value
+                    .getOrElse(rawNextState, Set(rawNextState))
 
-          if(!iterRecorded){
-            IterationMetrics.nextIteration()
-            iterRecorded=true
-          }
-
-          IterationMetrics.active()
-
-          val merged =
-            StateCompression.mergeDepth(
-              state.states,
-              msg
-            )
-
-          val delta =
-            DeltaPropagation.deltaDepthAllowDeeper(
-              merged,
-              state.states
-            )
-
-          delta.values.foreach(DepthHistogram.record)
-
-          VertexState(merged,delta)
-
-        }
-
-      },
-
-      triplet=>{
-
-        val frontier =
-          triplet.srcAttr.frontier
-
-        if(frontier.isEmpty)
-          Iterator.empty
-        else{
-
-          iterRecorded=false
-
-          val matrix =
-            bcMatrix.value
-
-          val labelId =
-            matrix.labelMap
-              .getOrElse(triplet.attr,-1)
-
-          if(labelId == -1)
-            Iterator.empty
-          else{
-
-            val next =
-              mutable.Map[Int,Int]()
-
-            frontier.foreach{
-
-              case(s,d)=>
-
-                val nextStates =
-                  matrix.table(s)(labelId)
-
-                nextStates.foreach{ns=>
-
-                  val depth=d+1
-
-                  if(StateControl.allow(depth)){
-
-                    val closure =
-                      bcEpsilon.value.getOrElse(ns,Set(ns))
-
-                    closure.foreach{c=>
-
-                      val prev=
-                        next.getOrElse(c,Int.MinValue)
-
-                      if(depth > prev)
-                        next(c)=depth
-
+                  closure.foreach { nextState =>
+                    val key = (source, nextState)
+                    // 目标端剪枝只删除已经访问过的相同乘积状态，因此不丢答案。
+                    if (!ctx.dstAttr.states.contains(key)) {
+                      val bestDepth = outgoing.get(key) match {
+                        case Some(previous) => math.min(previous, nextDepth)
+                        case None           => nextDepth
+                      }
+                      outgoing = outgoing.updated(key, bestDepth)
                     }
-
                   }
-
                 }
+              }
 
+              if (outgoing.nonEmpty) ctx.sendToDst(outgoing)
             }
-
-            val pruned =
-              Pruning.pruneDepth(
-                next,
-                triplet.dstAttr.states
-              )
-
-            if(pruned.nonEmpty){
-
-              MessageCounter.increment()
-              IterationMetrics.message()
-
-              Iterator(
-                triplet.dstId -> pruned
-              )
-
-            } else Iterator.empty
-
           }
+        },
+        (left, right) => mergeMinimumDepth(left, right),
+        TripletFields.All
+      ).cache()
 
-        }
+      val activeVertices = messages.count()
 
-      },
+      if (activeVertices == 0) {
+        metrics :+= GraphXIterationMetric(iteration + 1, 0L, 0L, 0)
+        messages.unpersist(blocking = false)
+        converged = true
+      } else {
+        val newProductStates = messages
+          .map { case (_, states) => states.size.toLong }
+          .fold(0L)(_ + _)
+        val iterationMaxDepth = messages
+          .flatMap { case (_, states) => states.values }
+          .max()
 
-      (a,b)=>{
+        metrics :+= GraphXIterationMetric(
+          iteration = iteration + 1,
+          newProductStates = newProductStates,
+          activeVertices = activeVertices,
+          maxDepth = iterationMaxDepth
+        )
 
-        val result =
-          a.clone()
+        val previous = current
+        val next = current
+          .outerJoinVertices(messages) { case (_, oldState, maybeMessage) =>
+            val additions = maybeMessage
+              .getOrElse(Map.empty[ProductKey, Int])
+              .filterNot { case (key, _) => oldState.states.contains(key) }
 
-        b.foreach{
-          case(k,v)=>
+            AllPairsVertexState(
+              states = oldState.states ++ additions,
+              frontier = additions
+            )
+          }
+          .cache()
 
-            val prev=
-              result.getOrElse(k,Int.MinValue)
+        next.vertices.count()
+        current = next
 
-            if(v>prev)
-              result(k)=v
-        }
-
-        result
-
+        previous.vertices.unpersist(blocking = false)
+        messages.unpersist(blocking = false)
+        iteration += 1
       }
+    }
 
+    val executionTimeMs = (System.nanoTime() - executionStart) / 1000000L
+    GraphXAllPairsResult(
+      engineName = "optimized",
+      graph = current,
+      iterations = metrics,
+      converged = converged,
+      executionTimeMs = executionTimeMs
     )
-
   }
 
+  private def mergeMinimumDepth(
+      left: StateMessage,
+      right: StateMessage
+  ): StateMessage = {
+    right.foldLeft(left) { case (merged, (key, depth)) =>
+      val bestDepth = merged.get(key) match {
+        case Some(previous) => math.min(previous, depth)
+        case None           => depth
+      }
+      merged.updated(key, bestDepth)
+    }
+  }
 }

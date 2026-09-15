@@ -3,7 +3,6 @@ package main
 import org.apache.spark.sql.SparkSession
 import utils.GraphLoader
 import automaton.NFAConstructor
-import utils.ExperimentLogger
 import query.QueryMapper
 import engine.NaiveStateEngine
 import engine.DeltaEngine
@@ -13,13 +12,10 @@ import engine.HybridEngine
 import query.QueryParser
 import query.ASTPrinter
 import automaton.NFAPrinter
-import metrics.IterationMetrics
-import metrics.DistributedStatistics
-import metrics.FrontierStatistics
 import config.Config
-import metrics.DepthHistogram
 import engine.LabelIndexEngine
 import engine.async.AsyncRPQEngine
+import utils.AllPairsExperimentLogger
 
 object Main {
 
@@ -38,7 +34,6 @@ object Main {
     val spark =
       SparkSession.builder()
         .appName("RPQ Engine")
-        .master("local[4]")
 
         // 提高内存
         .config("spark.driver.memory","3g")
@@ -56,7 +51,10 @@ object Main {
         .config("spark.serializer","org.apache.spark.serializer.KryoSerializer")
 
         .getOrCreate()
-        val maxIter = Config.maxIterations
+
+    // master 由 spark-submit 决定，避免提交到实验室集群后仍被锁死在本地模式。
+    spark.sparkContext.setLogLevel("WARN")
+    val maxIter = Config.maxIterations
 
     println("================================")
     println(s"Dataset : $dataset")
@@ -64,8 +62,6 @@ object Main {
     println(s"Mode    : $mode")
     println(s"Engine  : $engine")
     println("================================")
-
-    IterationMetrics.reset()
 
     val start = System.currentTimeMillis()
 
@@ -79,7 +75,7 @@ object Main {
     /** 查询 → NFA */
 
     val rpq =
-      QueryMapper.map(query)
+      QueryMapper.map(dataset, query)
 
     println(s"RPQ: $rpq")
 
@@ -94,27 +90,17 @@ object Main {
 
     NFAPrinter.print(nfa)
 
-    /** 执行 RPQ */
-
-    val result = engine match {
-    
-      case "naive" =>
-        NaiveStateEngine.run(graph, nfa, maxIter)
-
-      case "optimized" =>
-        OptimizedEngine.run(graph, nfa, maxIter)
-
-      case "frontier" =>
-        FrontierEngine.run(graph, nfa, maxIter)
-
-      case "hybrid" =>
-        HybridEngine.run(graph, nfa, maxIter)
-
-      case "labelindex" =>
-        LabelIndexEngine.run(graph, nfa, maxIter)
-
-      case "delta" => 
-        DeltaEngine.run(graph, nfa, maxIter)
+    /**
+     * 已迁移的 GraphX 引擎共用标准 all-pairs 状态与统计，避免优化版和
+     * 正确性基线出现不同的结果口径。
+     */
+    val allPairsResult = engine match {
+      case "naive"     => NaiveStateEngine.run(graph, nfa, maxIter)
+      case "labelindex" => LabelIndexEngine.run(graph, nfa, maxIter)
+      case "delta"      => DeltaEngine.run(graph, nfa, maxIter)
+      case "frontier"   => FrontierEngine.run(graph, nfa, maxIter)
+      case "hybrid"     => HybridEngine.run(graph, nfa, maxIter)
+      case "optimized"  => OptimizedEngine.run(graph, nfa, maxIter)
 
       case "async" =>
       
@@ -135,56 +121,25 @@ object Main {
 
         return
 
-      case _ =>
-        NaiveStateEngine.run(graph, nfa, maxIter)
+      case other =>
+        throw new IllegalArgumentException(s"未知引擎：$other")
     }
 
-    /** 强制触发计算，防止 lineage 爆炸 */
-    result.cache()
-    result.vertices.count()
+    // 所有同步 GraphX 引擎必须经过同一个结果物化和统计入口。
+    allPairsResult.graph.cache()
+    allPairsResult.graph.vertices.count()
 
-    /** 实验日志 */
-    ExperimentLogger.log(
+    AllPairsExperimentLogger.log(
       dataset,
-      mode,
       query,
       graph,
-      result,
+      allPairsResult,
       nfa,
       start
     )
 
-    /** Pregel统计 */
-
-    IterationMetrics.print()
-    FrontierStatistics.print()
-
-    /** 分布式路径统计 */
-
-    val stat =
-      DistributedStatistics.compute(result)
-
-    println()
-    println("========= Distributed Metrics =========")
-
-    val avgDepth =
-      if(stat.pathCount == 0) 0
-      else stat.totalDepth.toDouble / stat.pathCount
-
-    val avgStates =
-      if(stat.vertexCount == 0) 0
-      else stat.totalStates.toDouble / stat.vertexCount
-
-    println("Path count: " + stat.pathCount)
-    println("Longest path: " + stat.maxDepth)
-    println("Average path length: " + avgDepth)
-
-    println()
-    println("Avg states per vertex: " + avgStates)
-    println("Max states per vertex: " + stat.maxStates)
-
-    DepthHistogram.print()
-
+    allPairsResult.graph.unpersist(blocking = false)
+    graph.unpersist(blocking = false)
     spark.stop()
 
   }
