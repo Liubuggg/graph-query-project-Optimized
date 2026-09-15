@@ -3,14 +3,12 @@ package gpu
 /**
  * GPU 迁移阶段的执行配置。
  *
- * 第一阶段只实现本科毕设最终组合策略对应的 optimized 模式。
- * 其他 GraphX 引擎继续由原来的 main.Main 运行，避免在迁移过程中
- * 同时改变算法语义和实验口径。
+ * 第一阶段只实现 optimized DataFrame 模式；其他同步策略由 main.Main
+ * 通过 GraphX 在 CPU 上运行。
  */
 case class GpuEngineConfig(
     engineName: String,
-    propagateFrontierOnly: Boolean,
-    useTransitionIndex: Boolean
+    propagateFrontierOnly: Boolean
 )
 
 object GpuEngineConfig {
@@ -20,8 +18,7 @@ object GpuEngineConfig {
       case "optimized" | "dfi" | "dfi-rpq" =>
         GpuEngineConfig(
           engineName = "optimized",
-          propagateFrontierOnly = true,
-          useTransitionIndex = true
+          propagateFrontierOnly = true
         )
 
       case other =>

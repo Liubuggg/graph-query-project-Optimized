@@ -1,0 +1,51 @@
+================================
+Dataset : /Users/liujiaxuan/graph-data/datasets/test.txt
+Query   : c+
+Mode    : labeled
+Engine  : optimized
+================================
+RPQ: c+
+=== AST ===
+Plus
+  Label(c)
+=== NFA ===
+Start state: 0
+Final states: 1
+Transitions:
+0 --c--> 1
+1 --ε--> 0
+================
+
+===== Iteration Metrics =====
+iter newProductStates activeVertices maxDepth
+1 10 4 1
+2 8 3 2
+3 2 1 3
+4 0 0 0
+
+========= Standard All-Pairs RPQ Result =========
+Dataset: /Users/liujiaxuan/graph-data/datasets/test.txt
+Query: c+
+Vertices: 5
+Edges: 5
+Result pairs: 10
+Match source vertices: 4
+Match vertices: 4
+Iterations: 3
+New product states: 20
+Converged: true
+Execution Time(ms): 3193
+Core Iteration Time(ms): 791
+Max shortest result depth: 3
+Avg shortest result depth: 1.6
+
+===== State Statistics =====
+Total product states: 25
+Reached source-vertex pairs: 15
+Avg states per reached pair: 1.6666666666666667
+Max states per reached pair: 2
+
+All-pairs result selectivity: 0.4
+Throughput(edges/s): 1.5659254619480112
+Memory Usage(MB): 107
+Execution Backend: GraphX CPU optimized

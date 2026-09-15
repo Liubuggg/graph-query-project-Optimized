@@ -10,8 +10,7 @@ resolvers += "Sonatype Releases" at "https://oss.sonatype.org/content/repositori
 libraryDependencies ++= Seq(
   "org.apache.spark" %% "spark-core" % "3.5.1",
   "org.apache.spark" %% "spark-sql" % "3.5.1",
-  "org.apache.spark" %% "spark-graphx" % "3.5.1",
-  "io.graphframes" %% "graphframes-spark3" % "0.11.0"  // 原来 "graphframes" % "0.10.0" 找不到了
+  "org.apache.spark" %% "spark-graphx" % "3.5.1"
 )
 
 assembly / mainClass := Some("main.Main")

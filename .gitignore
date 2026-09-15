@@ -1,1 +1,14 @@
 target/
+project/target/
+project/project/target/
+.DS_Store
+.codex-tmp/
+
+# 新实验日志只保留目录，不提交运行输出。
+logs/*
+!logs/cluster_cpu/
+!logs/cluster_cpu/.gitkeep
+!logs/gpu/
+!logs/gpu/.gitkeep
+!logs/local/
+!logs/local/.gitkeep

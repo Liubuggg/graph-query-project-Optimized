@@ -14,7 +14,6 @@ import query.ASTPrinter
 import automaton.NFAPrinter
 import config.Config
 import engine.LabelIndexEngine
-import engine.async.AsyncRPQEngine
 import utils.AllPairsExperimentLogger
 
 object Main {
@@ -102,27 +101,11 @@ object Main {
       case "hybrid"     => HybridEngine.run(graph, nfa, maxIter)
       case "optimized"  => OptimizedEngine.run(graph, nfa, maxIter)
 
-      case "async" =>
-      
-        val edgesTraversed =
-          AsyncRPQEngine.run(dataset, nfa)
-      
-        val end = System.currentTimeMillis()
-      
-        println()
-        println("Execution Time(ms): " + (end - start))
-      
-        spark.stop()
-
-        val throughput =
-          edgesTraversed.toDouble / ((end - start) / 1000.0)
-        
-        println("Throughput(edges/s): " + throughput)
-
-        return
-
       case other =>
-        throw new IllegalArgumentException(s"未知引擎：$other")
+        throw new IllegalArgumentException(
+          s"未知或已归档的引擎：$other；" +
+            "可用引擎为 naive、labelindex、delta、frontier、hybrid、optimized。"
+        )
     }
 
     // 所有同步 GraphX 引擎必须经过同一个结果物化和统计入口。
