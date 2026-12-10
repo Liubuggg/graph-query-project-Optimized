@@ -1,0 +1,9 @@
+planir	1
+type	crpq
+output	collect
+variables	v0,v1
+order	v0,v1
+atom	w0	w0	v1	v0	[likes][replyOf][<~containerOf>]	forward
+atom	r0	r0	v0	v1	[hasMember]	forward
+materialize	r0	out
+materialize	w0	in

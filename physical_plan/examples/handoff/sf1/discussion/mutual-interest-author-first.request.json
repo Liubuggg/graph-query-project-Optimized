@@ -1,0 +1,5 @@
+{
+  "format": "curpq-native-request-v1",
+  "plan_id": "174f5db7d808de554a3016c0c24720a6f7244ce3fec73046690aef2383811d3e",
+  "planir": "planir\t1\ntype\tcrpq\noutput\tcount\nvariables\tv0,v1,v2,v3,v4\norder\tv2,v3,v4,v1,v0\natom\ta0\ta0\tv0\tv1\t[replyOf]\tforward\nmaterialize\ta0\tin\natom\ta1\ta1\tv0\tv2\t[hasCreator]\tforward\nmaterialize\ta1\tin\natom\ta2\ta2\tv1\tv3\t[hasCreator]\tforward\nmaterialize\ta2\tin\natom\ta3\ta3\tv4\tv1\t[likes]\tforward\nmaterialize\ta3\tout\natom\ta4\ta4\tv4\tv2\t[knows]\tforward\nmaterialize\ta4\tin\natom\ta5\ta5\tv4\tv0\t[likes]\tforward\nmaterialize\ta5\tout\nlabel\tv0\tComment\nlabel\tv1\tPost\nlabel\tv2\tPerson\nlabel\tv3\tPerson\nlabel\tv4\tPerson\n"
+}

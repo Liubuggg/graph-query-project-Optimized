@@ -1,0 +1,116 @@
+[
+  {
+    "query_id": "reply-like",
+    "source": "Q(comment,post,author,owner,reader)=replyOf(comment,post) AND hasCreator(comment,author) AND hasCreator(post,owner) AND likes(reader,post) AND knows(reader,author) AND Comment(comment) AND Post(post) AND Person(author) AND Person(owner) AND Person(reader)",
+    "result": "count_full_bindings",
+    "cases": [
+      {
+        "variant": "post-first",
+        "plan_id": "9396168f5e7ae54db6564a60bd7d15c8ce02ed1deb821de77fd1e8c5b360c49e",
+        "request": "reply-like-post-first.request.json",
+        "sidecar": "reply-like-post-first.plan.json"
+      },
+      {
+        "variant": "reader-first",
+        "plan_id": "a59d916411b60ef565f113c75a49e5262a54e71bd8d3910c6b00c358b25f6730",
+        "request": "reply-like-reader-first.request.json",
+        "sidecar": "reply-like-reader-first.plan.json"
+      },
+      {
+        "variant": "author-first",
+        "plan_id": "028c8930103b190635db7dc674c91987d562c441f554670d3a15727ce09cf936",
+        "request": "reply-like-author-first.request.json",
+        "sidecar": "reply-like-author-first.plan.json"
+      },
+      {
+        "variant": "reverse-social",
+        "plan_id": "ec282bc583763f6a9df587963152334e2183dc5ec6caa85b7e3c2e35146a60e9",
+        "request": "reply-like-reverse-social.request.json",
+        "sidecar": "reply-like-reverse-social.plan.json"
+      },
+      {
+        "variant": "social-first",
+        "plan_id": "335009d16e3bc7277ed29c0a60c972cc87b24802ac2b046edc7ac68684b64b85",
+        "request": "reply-like-social-first.request.json",
+        "sidecar": "reply-like-social-first.plan.json"
+      }
+    ],
+    "direct_query": "reply-like.query.tsv"
+  },
+  {
+    "query_id": "mutual-interest",
+    "source": "Q(comment,post,author,owner,reader)=replyOf(comment,post) AND hasCreator(comment,author) AND hasCreator(post,owner) AND likes(reader,post) AND knows(reader,author) AND likes(reader,comment) AND Comment(comment) AND Post(post) AND Person(author) AND Person(owner) AND Person(reader)",
+    "result": "count_full_bindings",
+    "cases": [
+      {
+        "variant": "post-first",
+        "plan_id": "d7fd310cfbb29e4d44410b7960bc032cd9e23ca0669eddc0914c023a29ba595e",
+        "request": "mutual-interest-post-first.request.json",
+        "sidecar": "mutual-interest-post-first.plan.json"
+      },
+      {
+        "variant": "reader-first",
+        "plan_id": "a424e44e0d924f2f661f63054939c2f523d6692f8eea991a44bd6e1e1b13a41d",
+        "request": "mutual-interest-reader-first.request.json",
+        "sidecar": "mutual-interest-reader-first.plan.json"
+      },
+      {
+        "variant": "author-first",
+        "plan_id": "174f5db7d808de554a3016c0c24720a6f7244ce3fec73046690aef2383811d3e",
+        "request": "mutual-interest-author-first.request.json",
+        "sidecar": "mutual-interest-author-first.plan.json"
+      },
+      {
+        "variant": "reverse-social",
+        "plan_id": "5f48160f043b22b27fa1c8236897ae6fa71dae624cf937b60badbe6699b539d7",
+        "request": "mutual-interest-reverse-social.request.json",
+        "sidecar": "mutual-interest-reverse-social.plan.json"
+      },
+      {
+        "variant": "social-first",
+        "plan_id": "babc5fd548248f77f3df1137c65348c7c5e75291c04480ca4cd0417aafcc516c",
+        "request": "mutual-interest-social-first.request.json",
+        "sidecar": "mutual-interest-social-first.plan.json"
+      }
+    ],
+    "direct_query": "mutual-interest.query.tsv"
+  },
+  {
+    "query_id": "two-hop-discussion",
+    "source": "Q(comment,post,author,owner,reader)=replyOf(comment,post) AND hasCreator(comment,author) AND hasCreator(post,owner) AND likes(reader,post) AND (knows|(knows/knows))(reader,author) AND likes(reader,comment) AND knows(author,owner) AND Comment(comment) AND Post(post) AND Person(author) AND Person(owner) AND Person(reader)",
+    "result": "count_full_bindings",
+    "cases": [
+      {
+        "variant": "post-first",
+        "plan_id": "c549f5c825377d7cb86f6346f1c70512ca5c6479790dc3148dc8e319530443e3",
+        "request": "two-hop-discussion-post-first.request.json",
+        "sidecar": "two-hop-discussion-post-first.plan.json"
+      },
+      {
+        "variant": "reader-first",
+        "plan_id": "b1a8b57a516024cd2f088907c8ba1b2bdf03588ae4f8b313a00f77e515fd65ae",
+        "request": "two-hop-discussion-reader-first.request.json",
+        "sidecar": "two-hop-discussion-reader-first.plan.json"
+      },
+      {
+        "variant": "author-first",
+        "plan_id": "3561fd9c396d856d967de700eb0a88786206892465f7d5a1463d8cd4360d15e4",
+        "request": "two-hop-discussion-author-first.request.json",
+        "sidecar": "two-hop-discussion-author-first.plan.json"
+      },
+      {
+        "variant": "reverse-social",
+        "plan_id": "5929e2cc19f3cf4244d0eebd7506f8ccc894aed10de3dfa8270271b61a9de40c",
+        "request": "two-hop-discussion-reverse-social.request.json",
+        "sidecar": "two-hop-discussion-reverse-social.plan.json"
+      },
+      {
+        "variant": "social-first",
+        "plan_id": "d0afc283290772ddeda3bea534cae3a6fd3081c8249ad2e17ca3e2269137e302",
+        "request": "two-hop-discussion-social-first.request.json",
+        "sidecar": "two-hop-discussion-social-first.plan.json"
+      }
+    ],
+    "direct_query": "two-hop-discussion.query.tsv"
+  }
+]

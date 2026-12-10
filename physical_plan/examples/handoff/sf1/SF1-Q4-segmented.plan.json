@@ -1,0 +1,430 @@
+{
+  "format": "rpq-physical-plan-v1",
+  "query_input": {
+    "query": "Q",
+    "distinct": true,
+    "node_features": [
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        7,
+        0
+      ]
+    ],
+    "structure_matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ]
+    ],
+    "port_columns": [
+      {
+        "kind": "variable",
+        "value": "x"
+      },
+      {
+        "kind": "variable",
+        "value": "y"
+      },
+      {
+        "kind": "private",
+        "value": "middle_3"
+      },
+      {
+        "kind": "private",
+        "value": "middle_2"
+      },
+      {
+        "kind": "private",
+        "value": "middle_1"
+      }
+    ],
+    "port_matrix": [
+      [
+        1,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        4,
+        0,
+        0,
+        0
+      ]
+    ],
+    "output_order": [
+      0,
+      1
+    ],
+    "schema_version": 1,
+    "child_positions": [],
+    "comparison_order": [],
+    "aliases": {},
+    "codebook": {
+      "node_type": {
+        "label": 1,
+        "/": 2,
+        "|": 3,
+        "*": 4,
+        "≠": 5,
+        "AND": 6,
+        "OUT": 7,
+        "+": 8,
+        "?": 9,
+        "=": 10,
+        "node_label": 11,
+        "reference": 12
+      },
+      "structure_role": {
+        "none": 0,
+        "prefix": 1,
+        "suffix": 2,
+        "branch": 3,
+        "body": 4,
+        "condition": 5,
+        "input": 6,
+        "definition": 7
+      },
+      "port_role": {
+        "none": 0,
+        "start": 1,
+        "end": 2,
+        "comparison": 3,
+        "output": 4,
+        "subject": 5,
+        "start_and_end": 6
+      },
+      "label_ids": {
+        "hasCreator": 1,
+        "isLocatedIn": 2,
+        "likes": 3,
+        "replyOf": 4
+      }
+    }
+  },
+  "slot_budget": 1,
+  "root": 0,
+  "dependency_order": [
+    0
+  ],
+  "operators": [
+    {
+      "id": 0,
+      "operator": "WALK",
+      "components": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "attributes": {
+        "output": [
+          0,
+          1
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 6,
+        "segments": [
+          4,
+          2,
+          3
+        ],
+        "start_segment": 0,
+        "reuse": [
+          false,
+          false,
+          false
+        ]
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          6
+        ],
+        "segments": [
+          {
+            "root": 4,
+            "direction": "forward",
+            "reuse": false
+          },
+          {
+            "root": 2,
+            "direction": "forward",
+            "reuse": false
+          },
+          {
+            "root": 3,
+            "direction": "forward",
+            "reuse": false
+          }
+        ]
+      }
+    }
+  ],
+  "channels": [],
+  "projection": [
+    0,
+    1
+  ],
+  "distinct": true,
+  "result": {
+    "mode": "count_projected_distinct",
+    "columns": [
+      0,
+      1
+    ],
+    "stages": [
+      "slot_filters",
+      "project",
+      "distinct",
+      "count"
+    ]
+  },
+  "version": 1,
+  "source": "likes/replyOf/hasCreator/isLocatedIn",
+  "syntax": [
+    {
+      "id": 0,
+      "kind": "label",
+      "children": [],
+      "label": "likes",
+      "endpoints": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": 1,
+      "kind": "label",
+      "children": [],
+      "label": "replyOf",
+      "endpoints": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "label",
+      "children": [],
+      "label": "hasCreator",
+      "endpoints": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "label",
+      "children": [],
+      "label": "isLocatedIn",
+      "endpoints": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "/",
+      "children": [
+        0,
+        1
+      ],
+      "endpoints": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "/",
+      "children": [
+        4,
+        2
+      ],
+      "endpoints": [
+        0,
+        4
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "/",
+      "children": [
+        5,
+        3
+      ],
+      "endpoints": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "OUT",
+      "children": [
+        6
+      ]
+    }
+  ],
+  "conditions": [
+    6
+  ],
+  "query_id": "SF1-Q4",
+  "plan_id": "4b810580b51510a9e9f5005123c81868e02cf7aad79b4f782e8d6cc659e42afc"
+}

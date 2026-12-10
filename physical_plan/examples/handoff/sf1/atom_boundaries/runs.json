@@ -1,0 +1,122 @@
+{
+  "query": "H=(likes/hasCreator)*/isLocatedIn J=knows/isLocatedIn Q(x)=H(x,y) AND J(x,y) OUTPUT DISTINCT x",
+  "cases": [
+    {
+      "variant": "atoms",
+      "plan_id": "91aa7b6c2d2bb38dc140587f2c799c00bf1d9f4a710d48982c14fd2da9f2b5de",
+      "file": "atoms.plan.json",
+      "native_stage": "atoms.native.json",
+      "postprocess": "distinct_rows",
+      "output_variables": [
+        "v0"
+      ]
+    },
+    {
+      "variant": "split-H",
+      "plan_id": "e9da96545d69624f91df5558139840d17b5c2e8ae8a38c4ddb380f9387d2cb14",
+      "file": "split-H.plan.json",
+      "native_stage": "split-H.native.json",
+      "postprocess": "distinct_rows",
+      "output_variables": [
+        "v0"
+      ]
+    },
+    {
+      "variant": "split-both",
+      "plan_id": "9c6f57b5a68b08cf6eafa7853612400ae88a3f98ad2cc107390a38350cd7429e",
+      "file": "split-both.plan.json",
+      "native_stage": "split-both.native.json",
+      "postprocess": "distinct_rows",
+      "output_variables": [
+        "v0"
+      ]
+    },
+    {
+      "variant": "J-verifies-H",
+      "plan_id": "372d903e2ed6047d72c1da6d6fe279069536f9cb8e09103618bc4dd5d367e059",
+      "file": "J-verifies-H.plan.json"
+    },
+    {
+      "variant": "H-verifies-J",
+      "plan_id": "58442bdb87d1ff3435640b26097586b83e38cec13d91eaf5956b3709e4ede0cf",
+      "file": "H-verifies-J.plan.json"
+    },
+    {
+      "variant": "closed-walk",
+      "plan_id": "ea30aaf01e8a40e37c1de0824e8773f1f3519c01541b7293f5a08b9dfc096bd6",
+      "file": "closed-walk.plan.json"
+    }
+  ],
+  "fixture": {
+    "edges": [
+      [
+        1,
+        "likes",
+        20
+      ],
+      [
+        20,
+        "hasCreator",
+        2
+      ],
+      [
+        1,
+        "isLocatedIn",
+        30
+      ],
+      [
+        2,
+        "isLocatedIn",
+        31
+      ],
+      [
+        1,
+        "knows",
+        3
+      ],
+      [
+        3,
+        "isLocatedIn",
+        30
+      ],
+      [
+        1,
+        "knows",
+        4
+      ],
+      [
+        4,
+        "isLocatedIn",
+        31
+      ],
+      [
+        5,
+        "knows",
+        4
+      ],
+      [
+        5,
+        "isLocatedIn",
+        32
+      ],
+      [
+        9,
+        "likes",
+        20
+      ],
+      [
+        9,
+        "knows",
+        4
+      ]
+    ],
+    "expected": [
+      [
+        1
+      ],
+      [
+        9
+      ]
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "query":"Q(x)=hasMember(x,u) AND likes(u,y) AND replyOf(y,v) AND containerOf(x,v)",
+  "expected_projected_rows":[[1],[2]],
+  "plans":{
+    "whole-atoms":[
+      {"slot":0,"components":[0,1],"entry":0,"store":true},
+      {"slot":1,"components":[3,2],"entry":0,"store":true},
+      {"slot":4,"inputs":[0,1],"order":[0,2]}
+    ],
+    "split-H":[
+      {"slot":1,"components":[3,2],"entry":0,"store":true},
+      {"slot":4,"components":[0,1],"inputs":[1],"order":[0,1,2]}
+    ],
+    "split-both":[{"slot":4,"components":[0,1,2,3],"order":[0,1,2,3]}],
+    "cut-at-post":[
+      {"slot":0,"components":[0,1,2],"entry":0,"store":true},
+      {"slot":4,"components":[3],"inputs":[0],"order":[0,3]}
+    ],
+    "cut-at-member":[
+      {"slot":0,"components":[1,2,3],"entry":1,"store":true},
+      {"slot":4,"components":[0],"inputs":[0],"order":[0,1]}
+    ]
+  }
+}

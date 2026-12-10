@@ -1,0 +1,1623 @@
+{
+  "format": "rpq-physical-plan-v1",
+  "query_input": {
+    "query": "Q",
+    "distinct": true,
+    "node_features": [
+      [
+        1,
+        7
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        11,
+        1
+      ],
+      [
+        11,
+        3
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        6,
+        0
+      ],
+      [
+        7,
+        0
+      ]
+    ],
+    "structure_matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        5,
+        5,
+        5,
+        0,
+        0,
+        0,
+        0,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ]
+    ],
+    "port_columns": [
+      {
+        "kind": "variable",
+        "value": "comment"
+      },
+      {
+        "kind": "variable",
+        "value": "post"
+      },
+      {
+        "kind": "variable",
+        "value": "author"
+      },
+      {
+        "kind": "variable",
+        "value": "owner"
+      },
+      {
+        "kind": "variable",
+        "value": "reader"
+      },
+      {
+        "kind": "private",
+        "value": "middle_1"
+      }
+    ],
+    "port_matrix": [
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        4,
+        4,
+        4,
+        4,
+        0
+      ]
+    ],
+    "output_order": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "schema_version": 1,
+    "child_positions": [
+      [
+        8,
+        4,
+        1
+      ],
+      [
+        8,
+        7,
+        2
+      ],
+      [
+        16,
+        0,
+        1
+      ],
+      [
+        16,
+        1,
+        2
+      ],
+      [
+        16,
+        2,
+        3
+      ],
+      [
+        16,
+        3,
+        4
+      ],
+      [
+        16,
+        8,
+        5
+      ],
+      [
+        16,
+        9,
+        6
+      ],
+      [
+        16,
+        10,
+        7
+      ],
+      [
+        16,
+        11,
+        8
+      ],
+      [
+        16,
+        12,
+        9
+      ],
+      [
+        16,
+        13,
+        10
+      ],
+      [
+        16,
+        14,
+        11
+      ],
+      [
+        16,
+        15,
+        12
+      ]
+    ],
+    "comparison_order": [],
+    "aliases": {},
+    "codebook": {
+      "node_type": {
+        "label": 1,
+        "/": 2,
+        "|": 3,
+        "*": 4,
+        "≠": 5,
+        "AND": 6,
+        "OUT": 7,
+        "+": 8,
+        "?": 9,
+        "=": 10,
+        "node_label": 11,
+        "reference": 12
+      },
+      "structure_role": {
+        "none": 0,
+        "prefix": 1,
+        "suffix": 2,
+        "branch": 3,
+        "body": 4,
+        "condition": 5,
+        "input": 6,
+        "definition": 7
+      },
+      "port_role": {
+        "none": 0,
+        "start": 1,
+        "end": 2,
+        "comparison": 3,
+        "output": 4,
+        "subject": 5,
+        "start_and_end": 6
+      },
+      "label_ids": {
+        "Comment": 1,
+        "Person": 2,
+        "Post": 3,
+        "hasCreator": 4,
+        "knows": 5,
+        "likes": 6,
+        "replyOf": 7
+      }
+    }
+  },
+  "slot_budget": 15,
+  "root": 14,
+  "dependency_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "operators": [
+    {
+      "id": 0,
+      "operator": "WALK",
+      "components": [
+        0,
+        11,
+        12
+      ],
+      "attributes": {
+        "output": [
+          0,
+          1
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 0
+      },
+      "filters": [
+        11,
+        12
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          0
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "operator": "WALK",
+      "components": [
+        1,
+        13
+      ],
+      "attributes": {
+        "output": [
+          0,
+          2
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 1
+      },
+      "filters": [
+        13
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          1
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "operator": "WALK",
+      "components": [
+        2,
+        14
+      ],
+      "attributes": {
+        "output": [
+          1,
+          3
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 2
+      },
+      "filters": [
+        14
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          2
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "operator": "WALK",
+      "components": [
+        3,
+        15
+      ],
+      "attributes": {
+        "output": [
+          4,
+          1
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 3
+      },
+      "filters": [
+        15
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          3
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "operator": "WALK",
+      "components": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "attributes": {
+        "output": [
+          4,
+          2
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 8
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          8
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "operator": "WALK",
+      "components": [
+        9
+      ],
+      "attributes": {
+        "output": [
+          4,
+          0
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 9
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          9
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "operator": "WALK",
+      "components": [
+        10
+      ],
+      "attributes": {
+        "output": [
+          2,
+          3
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 10
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          10
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          0,
+          1
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          1
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 8,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          0,
+          2
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          2
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 9,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          1,
+          3
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          1,
+          3
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 10,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          4,
+          1
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          1,
+          4
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 11,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          4,
+          2
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          2,
+          4
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 12,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          4,
+          0
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          4
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 13,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          2,
+          3
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          2,
+          3
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 14,
+      "operator": "JOIN",
+      "components": [
+        16,
+        17
+      ],
+      "attributes": {
+        "output": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "implementation": "wcoj",
+        "variable_order": [
+          2,
+          3,
+          4,
+          1,
+          0
+        ]
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "shared_columns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    }
+  ],
+  "channels": [
+    {
+      "from": 0,
+      "to": 7,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 1,
+      "to": 8,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 2,
+      "to": 9,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 3,
+      "to": 10,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          4,
+          4
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 4,
+      "to": 11,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          4,
+          4
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 5,
+      "to": 12,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 6,
+      "to": 13,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 7,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "7",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 8,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "8",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 9,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "9",
+      "mapping": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 10,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "10",
+      "mapping": [
+        [
+          4,
+          4
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 11,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "11",
+      "mapping": [
+        [
+          4,
+          4
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 12,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "12",
+      "mapping": [
+        [
+          4,
+          4
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 13,
+      "to": 14,
+      "source_port": "result",
+      "target_port": "13",
+      "mapping": [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    }
+  ],
+  "projection": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "distinct": true,
+  "result": {
+    "mode": "count_full_bindings",
+    "columns": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "stages": [
+      "slot_filters",
+      "project",
+      "distinct",
+      "count"
+    ]
+  },
+  "version": 1,
+  "source": "Q(comment,post,author,owner,reader)=replyOf(comment,post) AND hasCreator(comment,author) AND hasCreator(post,owner) AND likes(reader,post) AND (knows|(knows/knows))(reader,author) AND likes(reader,comment) AND knows(author,owner) AND Comment(comment) AND Post(post) AND Person(author) AND Person(owner) AND Person(reader)",
+  "syntax": [
+    {
+      "id": 0,
+      "kind": "label",
+      "children": [],
+      "label": "replyOf",
+      "endpoints": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 1,
+      "kind": "label",
+      "children": [],
+      "label": "hasCreator",
+      "endpoints": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "label",
+      "children": [],
+      "label": "hasCreator",
+      "endpoints": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "label",
+      "children": [],
+      "label": "likes",
+      "endpoints": [
+        4,
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "label",
+      "children": [],
+      "label": "knows",
+      "endpoints": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "label",
+      "children": [],
+      "label": "knows",
+      "endpoints": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "label",
+      "children": [],
+      "label": "knows",
+      "endpoints": [
+        5,
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "/",
+      "children": [
+        5,
+        6
+      ],
+      "endpoints": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "|",
+      "children": [
+        4,
+        7
+      ],
+      "endpoints": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "label",
+      "children": [],
+      "label": "likes",
+      "endpoints": [
+        4,
+        0
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "label",
+      "children": [],
+      "label": "knows",
+      "endpoints": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "node_label",
+      "children": [],
+      "label": "Comment",
+      "subject": 0
+    },
+    {
+      "id": 12,
+      "kind": "node_label",
+      "children": [],
+      "label": "Post",
+      "subject": 1
+    },
+    {
+      "id": 13,
+      "kind": "node_label",
+      "children": [],
+      "label": "Person",
+      "subject": 2
+    },
+    {
+      "id": 14,
+      "kind": "node_label",
+      "children": [],
+      "label": "Person",
+      "subject": 3
+    },
+    {
+      "id": 15,
+      "kind": "node_label",
+      "children": [],
+      "label": "Person",
+      "subject": 4
+    },
+    {
+      "id": 16,
+      "kind": "AND",
+      "children": [
+        0,
+        1,
+        2,
+        3,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "id": 17,
+      "kind": "OUT",
+      "children": [
+        16
+      ]
+    }
+  ],
+  "conditions": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "query_id": "two-hop-discussion",
+  "plan_id": "3561fd9c396d856d967de700eb0a88786206892465f7d5a1463d8cd4360d15e4"
+}

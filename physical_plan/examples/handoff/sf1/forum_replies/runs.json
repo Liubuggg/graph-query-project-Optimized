@@ -1,0 +1,143 @@
+{
+  "query": "Q(x) = exists u,y,v: hasMember(x,u) AND likes(u,y) AND replyOf(y,v) AND containerOf(x,v)",
+  "result": "DISTINCT x after native collect",
+  "fixture_expected_x": [
+    1,
+    2
+  ],
+  "cases": [
+    {
+      "name": "whole-atoms",
+      "file": "whole-atoms.request.json",
+      "order": [
+        "x",
+        "y"
+      ],
+      "fixture_full_rows": [
+        [
+          1,
+          30
+        ],
+        [
+          1,
+          31
+        ],
+        [
+          2,
+          32
+        ]
+      ]
+    },
+    {
+      "name": "split-H",
+      "file": "split-H.request.json",
+      "order": [
+        "x",
+        "y",
+        "u"
+      ],
+      "fixture_full_rows": [
+        [
+          1,
+          30,
+          10
+        ],
+        [
+          1,
+          30,
+          11
+        ],
+        [
+          1,
+          31,
+          10
+        ],
+        [
+          2,
+          32,
+          12
+        ]
+      ]
+    },
+    {
+      "name": "split-both",
+      "file": "split-both.request.json",
+      "order": [
+        "x",
+        "v",
+        "y",
+        "u"
+      ],
+      "fixture_full_rows": [
+        [
+          1,
+          20,
+          30,
+          10
+        ],
+        [
+          1,
+          20,
+          30,
+          11
+        ],
+        [
+          1,
+          21,
+          31,
+          10
+        ],
+        [
+          2,
+          22,
+          32,
+          12
+        ]
+      ]
+    },
+    {
+      "name": "cut-at-post",
+      "file": "cut-at-post.request.json",
+      "order": [
+        "x",
+        "v"
+      ],
+      "fixture_full_rows": [
+        [
+          1,
+          20
+        ],
+        [
+          1,
+          21
+        ],
+        [
+          2,
+          22
+        ]
+      ]
+    },
+    {
+      "name": "cut-at-member",
+      "file": "cut-at-member.request.json",
+      "order": [
+        "x",
+        "u"
+      ],
+      "fixture_full_rows": [
+        [
+          1,
+          10
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          2,
+          12
+        ]
+      ]
+    }
+  ]
+}

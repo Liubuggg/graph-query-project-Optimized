@@ -1,0 +1,457 @@
+{
+  "format": "rpq-physical-plan-v1",
+  "query_input": {
+    "query": "Q",
+    "distinct": true,
+    "node_features": [
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        7,
+        0
+      ]
+    ],
+    "structure_matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ]
+    ],
+    "port_columns": [
+      {
+        "kind": "variable",
+        "value": "x"
+      },
+      {
+        "kind": "variable",
+        "value": "y"
+      },
+      {
+        "kind": "private",
+        "value": "middle_2"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_start_3"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_end_4"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_start_5"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_end_6"
+      },
+      {
+        "kind": "private",
+        "value": "middle_1"
+      }
+    ],
+    "port_matrix": [
+      [
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "output_order": [
+      0,
+      1
+    ],
+    "schema_version": 1,
+    "child_positions": [],
+    "comparison_order": [],
+    "aliases": {},
+    "codebook": {
+      "node_type": {
+        "label": 1,
+        "/": 2,
+        "|": 3,
+        "*": 4,
+        "≠": 5,
+        "AND": 6,
+        "OUT": 7,
+        "+": 8,
+        "?": 9,
+        "=": 10,
+        "node_label": 11,
+        "reference": 12
+      },
+      "structure_role": {
+        "none": 0,
+        "prefix": 1,
+        "suffix": 2,
+        "branch": 3,
+        "body": 4,
+        "condition": 5,
+        "input": 6,
+        "definition": 7
+      },
+      "port_role": {
+        "none": 0,
+        "start": 1,
+        "end": 2,
+        "comparison": 3,
+        "output": 4,
+        "subject": 5,
+        "start_and_end": 6
+      },
+      "label_ids": {
+        "a": 1,
+        "b": 2,
+        "c": 3
+      }
+    }
+  },
+  "slot_budget": 1,
+  "root": 0,
+  "dependency_order": [
+    0
+  ],
+  "operators": [
+    {
+      "id": 0,
+      "operator": "WALK",
+      "components": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "attributes": {
+        "output": [
+          0,
+          1
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 6,
+        "segments": [
+          5,
+          4
+        ],
+        "start_segment": 0,
+        "reuse": [
+          false,
+          true
+        ]
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          6
+        ],
+        "segments": [
+          {
+            "root": 5,
+            "direction": "forward",
+            "reuse": false
+          },
+          {
+            "root": 4,
+            "direction": "forward",
+            "reuse": true
+          }
+        ]
+      }
+    }
+  ],
+  "channels": [],
+  "projection": [
+    0,
+    1
+  ],
+  "distinct": true,
+  "result": {
+    "mode": "rows",
+    "columns": [
+      0,
+      1
+    ],
+    "stages": [
+      "slot_filters",
+      "project",
+      "distinct"
+    ]
+  },
+  "version": 1,
+  "source": "c/a*/b*",
+  "syntax": [
+    {
+      "id": 0,
+      "kind": "label",
+      "children": [],
+      "label": "c",
+      "endpoints": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": 1,
+      "kind": "label",
+      "children": [],
+      "label": "a",
+      "endpoints": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "label",
+      "children": [],
+      "label": "b",
+      "endpoints": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "*",
+      "children": [
+        1
+      ],
+      "endpoints": [
+        2,
+        7
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "*",
+      "children": [
+        2
+      ],
+      "endpoints": [
+        7,
+        1
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "/",
+      "children": [
+        0,
+        3
+      ],
+      "endpoints": [
+        0,
+        7
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "/",
+      "children": [
+        5,
+        4
+      ],
+      "endpoints": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "OUT",
+      "children": [
+        6
+      ]
+    }
+  ],
+  "conditions": [
+    6
+  ],
+  "query_id": "q9",
+  "plan_id": "2e6878ea27a9f4e64372b9dab3c9e59dbe422a2a5c18fc883b83d585347eea55"
+}

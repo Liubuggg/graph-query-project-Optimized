@@ -1,0 +1,1115 @@
+{
+  "query": {
+    "query": "Q",
+    "distinct": true,
+    "node_features": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ],
+      [
+        7,
+        0
+      ]
+    ],
+    "structure_matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        5,
+        5,
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ]
+    ],
+    "port_columns": [
+      {
+        "kind": "variable",
+        "value": "x"
+      },
+      {
+        "kind": "variable",
+        "value": "y"
+      },
+      {
+        "kind": "variable",
+        "value": "z"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_start_1"
+      },
+      {
+        "kind": "private",
+        "value": "middle_3"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_end_2"
+      }
+    ],
+    "port_matrix": [
+      [
+        0,
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        3,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        4,
+        0,
+        0,
+        0
+      ]
+    ],
+    "output_order": [
+      0,
+      2
+    ],
+    "schema_version": 1,
+    "child_positions": [
+      [
+        4,
+        2,
+        2
+      ],
+      [
+        4,
+        3,
+        1
+      ],
+      [
+        9,
+        5,
+        1
+      ],
+      [
+        9,
+        6,
+        2
+      ],
+      [
+        9,
+        7,
+        3
+      ],
+      [
+        9,
+        8,
+        4
+      ]
+    ],
+    "comparison_order": [
+      [
+        8,
+        0,
+        2
+      ]
+    ],
+    "aliases": {
+      "5": [
+        "H"
+      ]
+    },
+    "codebook": {
+      "node_type": {
+        "label": 1,
+        "/": 2,
+        "|": 3,
+        "*": 4,
+        "≠": 5,
+        "AND": 6,
+        "OUT": 7,
+        "+": 8,
+        "?": 9,
+        "=": 10,
+        "node_label": 11,
+        "reference": 12
+      },
+      "structure_role": {
+        "none": 0,
+        "prefix": 1,
+        "suffix": 2,
+        "branch": 3,
+        "body": 4,
+        "condition": 5,
+        "input": 6,
+        "definition": 7
+      },
+      "port_role": {
+        "none": 0,
+        "start": 1,
+        "end": 2,
+        "comparison": 3,
+        "output": 4,
+        "subject": 5,
+        "start_and_end": 6
+      },
+      "label_ids": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+      }
+    }
+  },
+  "M": [
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ]
+  ],
+  "Pi": {
+    "slots": {
+      "0": {
+        "output": [
+          1
+        ],
+        "direction": [
+          1
+        ],
+        "seed": [
+          1
+        ],
+        "required": [
+          1
+        ],
+        "access": [
+          1
+        ],
+        "path_root": [
+          1
+        ]
+      },
+      "1": {
+        "output": [
+          1
+        ],
+        "mode": [
+          1
+        ],
+        "keys": [
+          1
+        ]
+      },
+      "2": {
+        "output": [
+          1
+        ],
+        "direction": [
+          1
+        ],
+        "seed": [
+          1
+        ],
+        "required": [
+          1
+        ],
+        "access": [
+          1
+        ],
+        "path_root": [
+          1
+        ]
+      },
+      "3": {
+        "output": [
+          1
+        ]
+      },
+      "4": {
+        "output": [
+          1
+        ],
+        "direction": [
+          1
+        ],
+        "seed": [
+          1
+        ]
+      },
+      "5": {
+        "output": [
+          1
+        ],
+        "direction": [
+          1
+        ],
+        "seed": [
+          1
+        ],
+        "required": [
+          1
+        ],
+        "access": [
+          1
+        ],
+        "path_root": [
+          1
+        ]
+      },
+      "6": {
+        "output": [
+          1
+        ],
+        "direction": [
+          1
+        ],
+        "seed": [
+          1
+        ],
+        "required": [
+          1
+        ],
+        "access": [
+          1
+        ],
+        "path_root": [
+          1
+        ]
+      },
+      "7": {
+        "output": [
+          1
+        ],
+        "implementation": [
+          1
+        ],
+        "variable_order": [
+          1
+        ]
+      }
+    },
+    "edges": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "catalog": {
+    "slots": {
+      "0": {
+        "output": [
+          [
+            3,
+            5
+          ]
+        ],
+        "direction": [
+          "forward"
+        ],
+        "seed": [
+          "all"
+        ],
+        "required": [
+          []
+        ],
+        "access": [
+          "enumerate"
+        ],
+        "path_root": [
+          2
+        ]
+      },
+      "1": {
+        "output": [
+          [
+            3,
+            5
+          ]
+        ],
+        "mode": [
+          "full"
+        ],
+        "keys": [
+          []
+        ]
+      },
+      "2": {
+        "output": [
+          [
+            3,
+            5
+          ]
+        ],
+        "direction": [
+          "forward"
+        ],
+        "seed": [
+          "all"
+        ],
+        "required": [
+          []
+        ],
+        "access": [
+          "enumerate"
+        ],
+        "path_root": [
+          3
+        ]
+      },
+      "3": {
+        "output": [
+          [
+            3,
+            5
+          ]
+        ]
+      },
+      "4": {
+        "output": [
+          [
+            0,
+            1
+          ]
+        ],
+        "direction": [
+          "forward"
+        ],
+        "seed": [
+          "all"
+        ]
+      },
+      "5": {
+        "output": [
+          [
+            0,
+            1
+          ]
+        ],
+        "direction": [
+          "forward"
+        ],
+        "seed": [
+          "all"
+        ],
+        "required": [
+          []
+        ],
+        "access": [
+          "enumerate"
+        ],
+        "path_root": [
+          6
+        ]
+      },
+      "6": {
+        "output": [
+          [
+            1,
+            2
+          ]
+        ],
+        "direction": [
+          "forward"
+        ],
+        "seed": [
+          "all"
+        ],
+        "required": [
+          []
+        ],
+        "access": [
+          "enumerate"
+        ],
+        "path_root": [
+          7
+        ]
+      },
+      "7": {
+        "output": [
+          [
+            1,
+            0,
+            2
+          ]
+        ],
+        "implementation": [
+          "wcoj"
+        ],
+        "variable_order": [
+          [
+            1,
+            0,
+            2
+          ]
+        ]
+      }
+    },
+    "edges": [
+      {
+        "from": 0,
+        "to": 1,
+        "source_port": "result",
+        "target_port": "store",
+        "mapping": [
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "completion": "complete",
+        "kind": "relation"
+      },
+      {
+        "from": 1,
+        "to": 3,
+        "source_port": "result",
+        "target_port": "prefix",
+        "mapping": [
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "completion": "complete",
+        "kind": "relation"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "source_port": "result",
+        "target_port": "alternative",
+        "mapping": [
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "completion": "complete",
+        "kind": "relation"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "source_port": "result",
+        "target_port": "body",
+        "mapping": [
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "completion": "complete",
+        "kind": "correlated_body_call",
+        "request": [
+          0,
+          3
+        ],
+        "response": [
+          0,
+          5
+        ],
+        "carry": [
+          0
+        ],
+        "body_key": 3
+      },
+      {
+        "from": 4,
+        "to": 7,
+        "source_port": "result",
+        "target_port": "H",
+        "mapping": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "completion": "complete",
+        "kind": "relation"
+      },
+      {
+        "from": 5,
+        "to": 7,
+        "source_port": "result",
+        "target_port": "d",
+        "mapping": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "completion": "complete",
+        "kind": "relation"
+      },
+      {
+        "from": 6,
+        "to": 7,
+        "source_port": "result",
+        "target_port": "e",
+        "mapping": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "completion": "complete",
+        "kind": "relation"
+      }
+    ]
+  },
+  "source": "H=((a/b)|c)* Q(x,z)=H(x,y) AND d(x,y) AND e(y,z) AND x≠z OUTPUT DISTINCT x,z",
+  "query_id": "crpq"
+}

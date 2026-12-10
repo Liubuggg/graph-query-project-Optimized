@@ -1,0 +1,919 @@
+{
+  "format": "rpq-physical-plan-v1",
+  "query_input": {
+    "query": "Q",
+    "distinct": true,
+    "node_features": [
+      [
+        1,
+        6
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        11,
+        3
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        11,
+        1
+      ],
+      [
+        11,
+        2
+      ],
+      [
+        6,
+        0
+      ],
+      [
+        7,
+        0
+      ]
+    ],
+    "structure_matrix": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        5,
+        5,
+        0,
+        5,
+        5,
+        5,
+        5,
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ]
+    ],
+    "port_columns": [
+      {
+        "kind": "variable",
+        "value": "comment"
+      },
+      {
+        "kind": "variable",
+        "value": "post"
+      },
+      {
+        "kind": "variable",
+        "value": "person1"
+      },
+      {
+        "kind": "variable",
+        "value": "person2"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_start_1"
+      },
+      {
+        "kind": "private",
+        "value": "iteration_end_2"
+      }
+    ],
+    "port_matrix": [
+      [
+        1,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        5,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        5,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        4,
+        4,
+        4,
+        0,
+        0
+      ]
+    ],
+    "output_order": [
+      1,
+      3,
+      0,
+      2
+    ],
+    "schema_version": 1,
+    "child_positions": [
+      [
+        9,
+        0,
+        1
+      ],
+      [
+        9,
+        1,
+        2
+      ],
+      [
+        9,
+        2,
+        3
+      ],
+      [
+        9,
+        4,
+        4
+      ],
+      [
+        9,
+        5,
+        5
+      ],
+      [
+        9,
+        6,
+        6
+      ],
+      [
+        9,
+        7,
+        7
+      ],
+      [
+        9,
+        8,
+        8
+      ]
+    ],
+    "comparison_order": [],
+    "aliases": {},
+    "codebook": {
+      "node_type": {
+        "label": 1,
+        "/": 2,
+        "|": 3,
+        "*": 4,
+        "≠": 5,
+        "AND": 6,
+        "OUT": 7,
+        "+": 8,
+        "?": 9,
+        "=": 10,
+        "node_label": 11,
+        "reference": 12
+      },
+      "structure_role": {
+        "none": 0,
+        "prefix": 1,
+        "suffix": 2,
+        "branch": 3,
+        "body": 4,
+        "condition": 5,
+        "input": 6,
+        "definition": 7
+      },
+      "port_role": {
+        "none": 0,
+        "start": 1,
+        "end": 2,
+        "comparison": 3,
+        "output": 4,
+        "subject": 5,
+        "start_and_end": 6
+      },
+      "label_ids": {
+        "Comment": 1,
+        "Person": 2,
+        "Post": 3,
+        "hasCreator": 4,
+        "knows": 5,
+        "replyOf": 6
+      }
+    }
+  },
+  "slot_budget": 8,
+  "root": 3,
+  "dependency_order": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    7,
+    3
+  ],
+  "operators": [
+    {
+      "id": 0,
+      "operator": "WALK",
+      "components": [
+        0,
+        5,
+        7
+      ],
+      "attributes": {
+        "output": [
+          0,
+          1
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 0
+      },
+      "filters": [
+        5,
+        7
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          0
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "operator": "WALK",
+      "components": [
+        1,
+        8
+      ],
+      "attributes": {
+        "output": [
+          0,
+          2
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 1
+      },
+      "filters": [
+        8
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          1
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "operator": "WALK",
+      "components": [
+        2,
+        6
+      ],
+      "attributes": {
+        "output": [
+          1,
+          3
+        ],
+        "direction": "forward",
+        "seed": "all",
+        "required": [],
+        "access": "enumerate",
+        "path_root": 2
+      },
+      "filters": [
+        6
+      ],
+      "contract": {
+        "input_columns": [],
+        "roots": [
+          2
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "operator": "WALK",
+      "components": [
+        3,
+        4,
+        9,
+        10
+      ],
+      "attributes": {
+        "output": [
+          1,
+          3,
+          0,
+          2
+        ],
+        "direction": "forward",
+        "seed": "upstream",
+        "required": [
+          2,
+          3
+        ],
+        "access": "verify_pair",
+        "path_root": 4
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "roots": [
+          4
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          0,
+          1
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          1
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 5,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          0,
+          2
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          2
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 6,
+      "operator": "MAT",
+      "components": [],
+      "attributes": {
+        "output": [
+          1,
+          3
+        ],
+        "mode": "full",
+        "keys": []
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          1,
+          3
+        ],
+        "read_keys": "auto",
+        "coverage": "all"
+      }
+    },
+    {
+      "id": 7,
+      "operator": "JOIN",
+      "components": [],
+      "attributes": {
+        "output": [
+          1,
+          3,
+          0,
+          2
+        ],
+        "implementation": "wcoj",
+        "variable_order": [
+          1,
+          3,
+          0,
+          2
+        ]
+      },
+      "filters": [],
+      "contract": {
+        "input_columns": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "shared_columns": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "channels": [
+    {
+      "from": 0,
+      "to": 4,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 1,
+      "to": 5,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 2,
+      "to": 6,
+      "source_port": "result",
+      "target_port": "store",
+      "mapping": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 4,
+      "to": 7,
+      "source_port": "result",
+      "target_port": "4",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 5,
+      "to": 7,
+      "source_port": "result",
+      "target_port": "5",
+      "mapping": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 6,
+      "to": 7,
+      "source_port": "result",
+      "target_port": "6",
+      "mapping": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    },
+    {
+      "from": 7,
+      "to": 3,
+      "source_port": "result",
+      "target_port": "bindings",
+      "mapping": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "completion": "complete",
+      "kind": "relation"
+    }
+  ],
+  "projection": [
+    1,
+    3,
+    0,
+    2
+  ],
+  "distinct": true,
+  "result": {
+    "mode": "count_full_bindings",
+    "columns": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "stages": [
+      "slot_filters",
+      "project",
+      "distinct",
+      "count"
+    ]
+  },
+  "version": 1,
+  "source": "Q(post,person2,comment,person1)=replyOf(comment,post) AND hasCreator(comment,person1) AND hasCreator(post,person2) AND knows*(person1,person2) AND Post(post) AND Person(person2) AND Comment(comment) AND Person(person1)",
+  "syntax": [
+    {
+      "id": 0,
+      "kind": "label",
+      "children": [],
+      "label": "replyOf",
+      "endpoints": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 1,
+      "kind": "label",
+      "children": [],
+      "label": "hasCreator",
+      "endpoints": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "label",
+      "children": [],
+      "label": "hasCreator",
+      "endpoints": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "label",
+      "children": [],
+      "label": "knows",
+      "endpoints": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "*",
+      "children": [
+        3
+      ],
+      "endpoints": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "node_label",
+      "children": [],
+      "label": "Post",
+      "subject": 1
+    },
+    {
+      "id": 6,
+      "kind": "node_label",
+      "children": [],
+      "label": "Person",
+      "subject": 3
+    },
+    {
+      "id": 7,
+      "kind": "node_label",
+      "children": [],
+      "label": "Comment",
+      "subject": 0
+    },
+    {
+      "id": 8,
+      "kind": "node_label",
+      "children": [],
+      "label": "Person",
+      "subject": 2
+    },
+    {
+      "id": 9,
+      "kind": "AND",
+      "children": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "OUT",
+      "children": [
+        9
+      ]
+    }
+  ],
+  "conditions": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "query_id": "SF1-CQ1",
+  "plan_id": "f414f2cfc55adf7a84723bab3959131b4e861e6907f9893cc6a50556efc67970"
+}

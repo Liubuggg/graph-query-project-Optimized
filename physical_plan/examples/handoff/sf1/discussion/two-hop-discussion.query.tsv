@@ -1,0 +1,14 @@
+variables	comment,post,author,owner,reader
+order	post,comment,reader,author,owner
+label	comment	Comment
+label	post	Post
+label	author	Person
+label	owner	Person
+label	reader	Person
+atom	a0	a0	comment	post	[replyOf]	forward
+atom	a1	a1	comment	author	[hasCreator]	forward
+atom	a2	a2	post	owner	[hasCreator]	forward
+atom	a3	a3	reader	post	[likes]	forward
+atom	a4	a4	reader	author	([knows]|([knows][knows]))	forward
+atom	a5	a5	reader	comment	[likes]	forward
+atom	a6	a6	author	owner	[knows]	forward

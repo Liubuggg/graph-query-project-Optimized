@@ -1,0 +1,5 @@
+{
+  "format": "curpq-native-request-v1",
+  "plan_id": "e9da96545d69624f91df5558139840d17b5c2e8ae8a38c4ddb380f9387d2cb14",
+  "planir": "planir\t1\ntype\tcrpq\noutput\tcollect\nvariables\tv0,v1,v5\norder\tv0,v5,v1\natom\ta0\ta0\tv0\tv5\t(([likes][hasCreator]))*\tforward\nmaterialize\ta0\tout\natom\ta2\ta2\tv5\tv1\t[isLocatedIn]\tforward\nmaterialize\ta2\tout\natom\ta4\ta4\tv0\tv1\t([knows][isLocatedIn])\tforward\nmaterialize\ta4\tout\n"
+}

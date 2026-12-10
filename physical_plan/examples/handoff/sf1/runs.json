@@ -1,0 +1,141 @@
+[
+  {
+    "native_baseline": {
+      "id": "SF1-Q4",
+      "kind": "RPQ",
+      "args": [
+        "--graph",
+        "/home/liujx26/curpq-runs/ba774a0-so1y-ldbc-rpq-screening-a100/20261015-024822/input/sf1/graph-undirected-knows.tsv",
+        "--vertex-labels",
+        "/home/liujx26/curpq-data/processed/ldbc-bi-project-snapshot/20261008-131150/sf1/vertex_labels.tsv",
+        "--lgf",
+        "/home/liujx26/curpq-runs/ba774a0-so1y-ldbc-rpq-screening-a100/20261015-024822/input/sf1/author-params.lgf",
+        "--profile",
+        "custom",
+        "--static-hop",
+        "5",
+        "--batch-size",
+        "3840",
+        "--block-width",
+        "1048576",
+        "--slice-byte-threshold",
+        "1073741824",
+        "--stack-capacity",
+        "65536",
+        "--threads",
+        "128",
+        "--devices",
+        "0",
+        "--input-buffer-bytes",
+        "2147483648",
+        "--segment-buffer-bytes",
+        "21474836480",
+        "--ur-buffer-bytes",
+        "2147483648",
+        "--blocks-per-launch",
+        "3840",
+        "--compact-csr",
+        "--shared-query-lgf",
+        "--detailed-timing",
+        "--live-diagnostics-seconds",
+        "30",
+        "--regex",
+        "[likes][replyOf][hasCreator][isLocatedIn]",
+        "--output",
+        "count",
+        "--no-verify",
+        "--lgf-only",
+        "--plan",
+        "reverse"
+      ],
+      "expected": 934527,
+      "timeout_s": 1800
+    },
+    "plans": [
+      {
+        "file": "SF1-Q4-reverse.plan.json",
+        "plan_id": "bc89751289bc562940e6dc71eef461f2c0f875a34cfd4e8850e9107e9148af51"
+      },
+      {
+        "file": "SF1-Q4-forward.plan.json",
+        "plan_id": "9f4223c46471ed2a411e44150037fee422d2bd4f4eb52a6b841f84807300a6d5"
+      },
+      {
+        "file": "SF1-Q4-segmented.plan.json",
+        "plan_id": "4b810580b51510a9e9f5005123c81868e02cf7aad79b4f782e8d6cc659e42afc"
+      }
+    ]
+  },
+  {
+    "native_baseline": {
+      "id": "SF1-CQ1",
+      "kind": "CRPQ",
+      "args": [
+        "--graph",
+        "/home/liujx26/curpq-runs/ba774a0-so1y-ldbc-rpq-screening-a100/20261015-024822/input/sf1/graph-undirected-knows.tsv",
+        "--vertex-labels",
+        "/home/liujx26/curpq-data/processed/ldbc-bi-project-snapshot/20261008-131150/sf1/vertex_labels.tsv",
+        "--lgf",
+        "/home/liujx26/curpq-runs/ba774a0-so1y-ldbc-rpq-screening-a100/20261015-024822/input/sf1/author-params.lgf",
+        "--profile",
+        "custom",
+        "--static-hop",
+        "5",
+        "--batch-size",
+        "3840",
+        "--block-width",
+        "1048576",
+        "--slice-byte-threshold",
+        "1073741824",
+        "--stack-capacity",
+        "65536",
+        "--threads",
+        "128",
+        "--devices",
+        "0",
+        "--input-buffer-bytes",
+        "2147483648",
+        "--segment-buffer-bytes",
+        "21474836480",
+        "--ur-buffer-bytes",
+        "2147483648",
+        "--blocks-per-launch",
+        "3840",
+        "--compact-csr",
+        "--shared-query-lgf",
+        "--detailed-timing",
+        "--live-diagnostics-seconds",
+        "30",
+        "--query",
+        "/home/liujx26/curpq-runs/full-matrix-excl-initial-lgf-20261029-1930/input/CQ1-author.tsv",
+        "--count-only",
+        "--wcoj-threads",
+        "256",
+        "--max-wcoj-rows",
+        "16777216",
+        "--wcoj-buffer-bytes",
+        "6442450944",
+        "--wcoj-page-bytes",
+        "3221225472",
+        "--bim-workers",
+        "8"
+      ],
+      "expected": 1177301,
+      "timeout_s": 1800
+    },
+    "plans": [
+      {
+        "file": "SF1-CQ1-native-order.plan.json",
+        "plan_id": "aa50fab469fc7ef951b065ceb9a4b39fa19a7422ca59d017fcace699e01516fb"
+      },
+      {
+        "file": "SF1-CQ1-comment-first.plan.json",
+        "plan_id": "c325cc35bc6ea1da0b0cd17cff5711eee6dded9a2f17c2b9056d89a1938e28b0"
+      },
+      {
+        "file": "SF1-CQ1-verify.plan.json",
+        "plan_id": "f414f2cfc55adf7a84723bab3959131b4e861e6907f9893cc6a50556efc67970"
+      }
+    ]
+  }
+]

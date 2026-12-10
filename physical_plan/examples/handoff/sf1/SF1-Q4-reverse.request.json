@@ -1,0 +1,6 @@
+{
+  "format": "curpq-native-request-v1",
+  "plan_id": "bc89751289bc562940e6dc71eef461f2c0f875a34cfd4e8850e9107e9148af51",
+  "planir": "planir\t1\ntype\trpq\noutput\tcount\nregex\t((([likes][replyOf])[hasCreator])[isLocatedIn])\nplan\treverse\n",
+  "expected_count": 934527
+}

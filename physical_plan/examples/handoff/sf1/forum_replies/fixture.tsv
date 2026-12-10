@@ -1,0 +1,17 @@
+1	hasMember	10
+1	hasMember	11
+2	hasMember	12
+3	hasMember	10
+1	containerOf	20
+1	containerOf	21
+2	containerOf	22
+10	likes	30
+10	likes	31
+11	likes	30
+12	likes	32
+10	likes	20
+12	likes	33
+30	replyOf	20
+31	replyOf	21
+32	replyOf	22
+33	replyOf	30

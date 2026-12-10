@@ -1,0 +1,5 @@
+{
+  "format": "curpq-native-request-v1",
+  "plan_id": "5157ced013d7b6e290bb5e5f402b5b095b9239201c9e8144face04614fcc4f4e",
+  "planir": "planir\t1\ntype\tcrpq\noutput\tcollect\nvariables\tx,v\norder\tx,v\natom\tP\tP\tx\tv\t[hasMember][likes][replyOf]\tforward\nmaterialize\tP\tout\natom\tC\tC\tx\tv\t[containerOf]\tforward\nmaterialize\tC\tout\n"
+}
